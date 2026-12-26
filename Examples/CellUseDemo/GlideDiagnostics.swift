@@ -5,6 +5,9 @@ struct GlideReport: Codable, Sendable {
     enum End: String, Codable {
         case stopped, setupInterrupted, connectionFailed, phoneDisconnected, channelClosed
         case serviceEnded, serviceError, confirmation, safetyBlocked, hangup, invalidEvent, replyFailed
+        var displayName: String {
+            NSLocalizedString("report.end." + rawValue, comment: "")
+        }
     }
     enum Kind: String, Codable {
         case launch, shortcut, home, move, click, drag, hold, scroll, hotkey, press, text, release
@@ -13,11 +16,17 @@ struct GlideReport: Codable, Sendable {
             guard let command, command.hasPrefix("computer.") else { self = .unknown; return }
             self = Kind(rawValue:String(command.dropFirst(9))) ?? .unknown
         }
+        var displayName: String {
+            NSLocalizedString("report.kind." + rawValue, comment: "")
+        }
     }
     enum Result: String, Codable {
         case accepted, processed, ended, paused, oldView, frameTimeout, screenChanged, safetyCheck
         case controlChanged, unreadable
         case inputUnavailable, invalidAction, unsupported, deliveryFailed, contextChanged
+        var displayName: String {
+            NSLocalizedString("report.result." + rawValue, comment: "")
+        }
     }
     enum LinkPath: String, Codable {
         var blocksRepeat: Bool { self == .serviceUnavailable || self == .launchRejected }
@@ -28,23 +37,33 @@ struct GlideReport: Codable, Sendable {
         case foregroundUniversal, backgroundUniversal
         var label: String {
             switch self {
-            case .alarmShortcut: "Alarm shortcut"
-            case .paired: "Paired launch accepted"
-            case .serviceUnavailable: "App service unavailable"
-            case .launchRejected: "App service declined or couldn’t confirm the launch"
-            case .launchTimeout: "App service timed out"
-            case .launchExpired: "Launch request expired"
-            case .foreground: "Foreground · registered link"
-            case .background: "Background · registered link"
-            case .foregroundUnknown: "Foreground · unrecognized link"
-            case .backgroundUnknown: "Background · unrecognized link"
-            case .foregroundUniversal: "Foreground · universal link fallback"
-            case .backgroundUniversal: "Background · universal link fallback"
+            case .alarmShortcut: String(localized:"Alarm shortcut")
+            case .paired: String(localized:"Paired launch accepted")
+            case .serviceUnavailable: String(localized:"App service unavailable")
+            case .launchRejected: String(localized:"App service declined or couldn’t confirm the launch")
+            case .launchTimeout: String(localized:"App service timed out")
+            case .launchExpired: String(localized:"Launch request expired")
+            case .foreground: String(localized:"Foreground · registered link")
+            case .background: String(localized:"Background · registered link")
+            case .foregroundUnknown: String(localized:"Foreground · unrecognized link")
+            case .backgroundUnknown: String(localized:"Background · unrecognized link")
+            case .foregroundUniversal: String(localized:"Foreground · universal link fallback")
+            case .backgroundUniversal: String(localized:"Background · universal link fallback")
             }
         }
     }
-    enum Scroll: String, Codable { case fineUp, fineDown, normalUp, normalDown, largeUp, largeDown, horizontal }
-    enum Notice: String, Codable { case help, progress, done, reply, cleared }
+    enum Scroll: String, Codable {
+        case fineUp, fineDown, normalUp, normalDown, largeUp, largeDown, horizontal
+        var displayName: String {
+            NSLocalizedString("report.scroll." + rawValue, comment: "")
+        }
+    }
+    enum Notice: String, Codable {
+        case help, progress, done, reply, cleared
+        var displayName: String {
+            NSLocalizedString("report.notice." + rawValue, comment: "")
+        }
+    }
     struct Action: Codable {
         let atMs: Int
         let durationMs: Int

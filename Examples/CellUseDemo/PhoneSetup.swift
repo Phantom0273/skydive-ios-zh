@@ -30,26 +30,26 @@ struct PhoneSetup: View {
     private var busy: Bool { [.starting,.pairing,.finding].contains(stage) }
     private var title: String {
         switch stage {
-        case .welcome: returning ? "Reconnect your iPhone" : "Give Skydive control"
-        case .starting: "Setting up Skydive"
-        case .pair: "Pair this iPhone"
-        case .pairing: model.pairingCode != nil ? "Your pairing code" : "Preparing your code"
-        case .choose: "Which iPhone is this?"
-        case .finding: "Checking your iPhone"
-        case .ready: "You’re all set"
-        case .failed: "Let’s try again"
+        case .welcome: returning ? String(localized:"Reconnect your iPhone") : String(localized:"Give Skydive control")
+        case .starting: String(localized:"Setting up Skydive")
+        case .pair: String(localized:"Pair this iPhone")
+        case .pairing: model.pairingCode != nil ? String(localized:"Your pairing code") : String(localized:"Preparing your code")
+        case .choose: String(localized:"Which iPhone is this?")
+        case .finding: String(localized:"Checking your iPhone")
+        case .ready: String(localized:"You’re all set")
+        case .failed: String(localized:"Let’s try again")
         }
     }
     private var detail: String {
         switch stage {
-        case .welcome: return returning ? "Skydive will use your saved pairing. Keep your iPhone unlocked and Wi-Fi on." : "Skydive needs a local connection to see your screen and tap for you. You choose when to share with OpenAI."
-        case .starting: return "Allow the requests from iOS. You may need to enter your iPhone passcode."
-        case .pair: return "You’ll make a quick visit to Settings. Read the steps first so you know where to go."
+        case .welcome: return returning ? String(localized:"Skydive will use your saved pairing. Keep your iPhone unlocked and Wi-Fi on.") : String(localized:"Skydive needs a local connection to see your screen and tap for you. You choose when to share with OpenAI.")
+        case .starting: return String(localized:"Allow the requests from iOS. You may need to enter your iPhone passcode.")
+        case .pair: return String(localized:"You’ll make a quick visit to Settings. Read the steps first so you know where to go.")
         case .pairing:
-            return model.pairingCode == nil ? "Stay here until your six-digit code appears." : "Remember these digits before you switch to Settings. Only enter them on this iPhone."
-        case .choose: return "Choose only the iPhone you’re holding."
-        case .finding: return "Keep Wi-Fi on and hold your phone upright. Skydive is checking the screen and touch controls."
-        case .ready: return "Your iPhone is connected. Screen sharing with OpenAI starts only when you start a live session."
+            return model.pairingCode == nil ? String(localized:"Stay here until your six-digit code appears.") : String(localized:"Remember these digits before you switch to Settings. Only enter them on this iPhone.")
+        case .choose: return String(localized:"Choose only the iPhone you’re holding.")
+        case .finding: return String(localized:"Keep Wi-Fi on and hold your phone upright. Skydive is checking the screen and touch controls.")
+        case .ready: return String(localized:"Your iPhone is connected. Screen sharing with OpenAI starts only when you start a live session.")
         case .failed: return issue
         }
     }
@@ -95,7 +95,7 @@ struct PhoneSetup: View {
         .navigationTitle("Phone setup").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement:.cancellationAction) {
-                Button(busy || stage == .choose ? "Cancel" : "Close") {
+                Button(busy || stage == .choose ? String(localized:"Cancel") : String(localized:"Close")) {
                     if busy || stage == .choose { disconnect() }
                     dismiss()
                 }
@@ -181,7 +181,7 @@ struct PhoneSetup: View {
         }
     }
 
-    private func item(_ icon:String,_ name:String,_ body:String) -> some View {
+    private func item(_ icon:String,_ name:LocalizedStringKey,_ body:LocalizedStringKey) -> some View {
         HStack(alignment:.top,spacing:12) {
             Image(systemName:icon).font(.title3).foregroundStyle(.blue).frame(width:26)
             VStack(alignment:.leading,spacing:4) {
@@ -203,7 +203,7 @@ struct PhoneSetup: View {
         }
     }
 
-    private func primary(_ text:String, action:@escaping ()->Void) -> some View {
+    private func primary(_ text:LocalizedStringKey, action:@escaping ()->Void) -> some View {
         Button(action:action) {
             Text(text).font(.headline).frame(maxWidth:.infinity,minHeight:56)
                 .foregroundStyle(.white).background(Color(red:0.14,green:0.35,blue:0.88),in:RoundedRectangle(cornerRadius:20))
@@ -226,13 +226,13 @@ struct PhoneSetup: View {
             guard !Task.isCancelled else { return }
             do { try await model.localConnection.connect(displayName:"Skydive") }
             catch {
-                if !Task.isCancelled { fail("Allow Skydive to add a VPN configuration. If another VPN is active, pause it first.") }
+                if !Task.isCancelled { fail(String(localized:"Allow Skydive to add a VPN configuration. If another VPN is active, pause it first.")) }
                 return
             }
             guard !Task.isCancelled else { return }
             await model.prepare()
             guard !Task.isCancelled else { return }
-            guard model.initialized else { fail("Turn on Wi-Fi and allow Local Network in Skydive’s settings.",settings:true); return }
+            guard model.initialized else { fail(String(localized:"Turn on Wi-Fi and allow Local Network in Skydive’s settings."),settings:true); return }
             model.startDiscovery()
             if forcePair || model.devices.isEmpty { stage = .pair }
             else if model.devices.count == 1 { await find(model.devices[0]) }
@@ -242,7 +242,7 @@ struct PhoneSetup: View {
 
     private func pair() {
         stage = .pairing
-        guard model.canStart else { fail("Please wait a moment and try again.",pair:true); return }
+        guard model.canStart else { fail(String(localized:"Please wait a moment and try again."),pair:true); return }
         model.startPairing()
         work = Task {
             let start = Date()
@@ -251,14 +251,14 @@ struct PhoneSetup: View {
                 if Date().timeIntervalSince(start) > limit && !model.pairedNow {
                     await model.stop()
                     guard !Task.isCancelled else { return }
-                    fail("Pairing timed out. Turn on Wi-Fi and start again for a fresh code.",pair:true)
+                    fail(String(localized:"Pairing timed out. Turn on Wi-Fi and start again for a fresh code."),pair:true)
                     return
                 }
                 do { try await Task.sleep(for:.milliseconds(250)) } catch { return }
             }
             guard !Task.isCancelled else { return }
             guard model.pairedNow, let selected = model.justPairedDevice else {
-                explain("Pairing didn’t finish. Start again, select Skydive in Developer Mode and enter the new code promptly.",pair:true)
+                explain(String(localized:"Pairing didn’t finish. Start again, select Skydive in Developer Mode and enter the new code promptly."),pair:true)
                 return
             }
             await find(selected)
@@ -280,7 +280,7 @@ struct PhoneSetup: View {
         }
         if model.hasSession || model.connecting { await model.stop() }
         guard !Task.isCancelled else { return }
-        explain("Skydive couldn’t reach this iPhone. Keep Wi-Fi on, unlock your phone and check Local Network in Skydive’s settings.",settings:true)
+        explain(String(localized:"Skydive couldn’t reach this iPhone. Keep Wi-Fi on, unlock your phone and check Local Network in Skydive’s settings."),settings:true)
     }
 
     private func fail(_ text:String,settings:Bool = false,pair:Bool = false) {
@@ -289,15 +289,15 @@ struct PhoneSetup: View {
 
     private func explain(_ fallback:String,settings:Bool = false,pair:Bool = false) {
         switch model.lastFailure {
-        case .localNetworkDenied: fail("Turn on Local Network for Skydive, then come back and try again.",settings:true)
-        case .developerModeDisabled: fail("Open Settings → Privacy & Security → Developer Mode. Turn it on and follow the restart instructions.")
-        case .deviceLocked: fail("Unlock this iPhone and try again.")
-        case .deviceBusy: fail("End any other phone control session, then try again.")
+        case .localNetworkDenied: fail(String(localized:"Turn on Local Network for Skydive, then come back and try again."),settings:true)
+        case .developerModeDisabled: fail(String(localized:"Open Settings → Privacy & Security → Developer Mode. Turn it on and follow the restart instructions."))
+        case .deviceLocked: fail(String(localized:"Unlock this iPhone and try again."))
+        case .deviceBusy: fail(String(localized:"End any other phone control session, then try again."))
         case .developerImageUnavailable,.developerImageIncompatible:
-            fail("Reconnect your iPhone to Xcode on your Mac once to prepare it for control, then try again.")
+            fail(String(localized:"Reconnect your iPhone to Xcode on your Mac once to prepare it for control, then try again."))
         case .needsPairing,.pairingTimedOut,.pairingRejected,.incorrectPairingCode,.corruptPairingRecord,.peerAuthenticationFailed:
-            fail("Start pairing again. Select Skydive in Developer Mode and enter the latest code.",pair:true)
-        case .decoderFailed,.mediaStalled: fail("Hold this iPhone upright, unlock it and try again.")
+            fail(String(localized:"Start pairing again. Select Skydive in Developer Mode and enter the latest code."),pair:true)
+        case .decoderFailed,.mediaStalled: fail(String(localized:"Hold this iPhone upright, unlock it and try again."))
         default: fail(fallback,settings:settings,pair:pair)
         }
     }

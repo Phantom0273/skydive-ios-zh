@@ -120,7 +120,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
 
     private func deliverFallbackNotification(_ preview: SessionNote, hidden: Bool) {
         let title = SessionActivity.alertTitle(for:preview.kind,hidden:hidden)
-        let body = hidden ? "Open Skydive to read the reply." : preview.text
+        let body = hidden ? String(localized:"Open Skydive to read the reply.") : preview.text
         Task {
             let center = UNUserNotificationCenter.current()
             let settings = await center.notificationSettings()
@@ -223,7 +223,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         guard paused else { return }
         if needsUnmute {
             do { try AVAudioApplication.shared.setInputMuted(false) }
-            catch { message = "Couldn’t unmute Skydive."; return }
+            catch { message = String(localized:"Couldn’t unmute Skydive."); return }
         }
         resume(model)
     }
@@ -270,7 +270,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         audioMonitor?.cancel()
         audioReady = false
         quietInput = false
-        message = "Starting the microphone…"
+        message = String(localized:"Starting the microphone…")
         guard let pc = peer else { return }
         audioMonitor = Task {
             var health = AudioHealth(now:ProcessInfo.processInfo.systemUptime)
@@ -292,7 +292,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                     pause()
                     issue = .muted
                     needsUnmute = true
-                    message = "Skydive’s microphone is muted."
+                    message = String(localized:"Skydive’s microphone is muted.")
                     return
                 }
                 diagnostics.media(audio:counters.audioPackets,video:counters.videoPackets,
@@ -308,22 +308,22 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                         audioReady = true
                         if note == nil { activity.update(.sharing) }
                         quietInput = false
-                        message = "What would you like to do?"
+                        message = String(localized:"What would you like to do?")
                     }
                 case .quiet:
                     if !quietInput {
                         audioReady = false
                         quietInput = true
-                        message = "Try Voice Memos with Skydive closed. If that’s silent too, restart your iPhone."
+                        message = String(localized:"Try Voice Memos with Skydive closed. If that’s silent too, restart your iPhone.")
                     }
                 case .noVideo:
-                    stop("Your screen wasn’t sending. Start a new session to retry.", .connectionFailed)
+                    stop(String(localized:"Your screen wasn’t sending. Start a new session to retry."), .connectionFailed)
                     return
                 case .restart:
                     audioReady = false
                     quietInput = false
                     diagnostics.restartedAudio()
-                    message = "Reconnecting the microphone…"
+                    message = String(localized:"Reconnecting the microphone…")
                     microphone?.isEnabled = false
                     capture?.stopCapture()
                     do {
@@ -351,7 +351,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
     }
 
     private func audioFailed() {
-        stop("The microphone stopped sending audio. Start a new session to retry.", .connectionFailed)
+        stop(String(localized:"The microphone stopped sending audio. Start a new session to retry."), .connectionFailed)
     }
 
     func pause() {
@@ -373,7 +373,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         clearNotes()
         issue = nil
         activity.update(.paused)
-        message = "Your screen and microphone are off."
+        message = String(localized:"Your screen and microphone are off.")
     }
 
     func background(_ value: Bool) {
@@ -382,7 +382,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         leftApp = value
         activity.setBackgrounded(value)
         guard connected else {
-            if value { stop("Stay in Skydive while the session connects.", .setupInterrupted) }
+            if value { stop(String(localized:"Stay in Skydive while the session connects."), .setupInterrupted) }
             return
         }
         transition = UUID()
@@ -392,7 +392,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         if armed { shareAfter = Date().addingTimeInterval(0.25) }
     }
 
-    func stop(_ reason: String = "Session ended.", _ end: GlideReport.End = .stopped) {
+    func stop(_ reason: String = String(localized:"Session ended."), _ end: GlideReport.End = .stopped) {
         guard active else { return }
         launcher.cancelLaunch()
         if let audioObserver { NotificationCenter.default.removeObserver(audioObserver) }
@@ -444,9 +444,9 @@ private final class Events: NSObject, RTCDataChannelDelegate {
     func start(_ model: ProbeModel, _ account: GlideAccount, meter: Task<AccountUsage?,Never>, tappedAt: Double) {
         guard !active, model.canArmControlDemo, let session = model.session,
               let frame = model.latestFrame, frame.image.height > frame.image.width else {
-            message = "Connect your iPhone in portrait first."; return
+            message = String(localized:"Connect your iPhone in portrait first."); return
         }
-        active = true; message = "Connecting…"; device = session
+        active = true; message = String(localized:"Connecting…"); device = session
         frameModel = model
         origin = ProcessInfo.processInfo.systemUptime
         failedInputs = 0; frameTime = .distantPast; lastAction = .distantPast
@@ -476,7 +476,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         }
         run = Task {
             do {
-                guard await AVAudioApplication.requestRecordPermission() else { throw GlideError("Allow microphone access in Settings.") }
+                guard await AVAudioApplication.requestRecordPermission() else { throw GlideError(String(localized:"Allow microphone access in Settings.")) }
                 try Task.checkCancellation()
                 try await connect(model,account)
             } catch { if generation == id { stop(error.localizedDescription, failure) } }
@@ -504,7 +504,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         callFactory = factory
         let constraints = RTCMediaConstraints(mandatoryConstraints:nil,optionalConstraints:nil)
         guard let pc = factory.peerConnection(with:config,constraints:constraints,delegate:nil) else {
-            throw GlideError("WebRTC could not start.")
+            throw GlideError(String(localized:"WebRTC could not start."))
         }
         peer = pc
         let mic = factory.audioTrack(withTrackId:"mic")
@@ -515,11 +515,11 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         send.direction = .sendOnly
         mic.isEnabled = false
         microphone = mic
-        guard pc.add(mic,streamIds:["glide"]) != nil else { throw GlideError("Microphone track unavailable.") }
-        guard let screen = pc.addTransceiver(with:video,init:send) else { throw GlideError("Screen track unavailable.") }
+        guard pc.add(mic,streamIds:["glide"]) != nil else { throw GlideError(String(localized:"Microphone track unavailable.")) }
+        guard let screen = pc.addTransceiver(with:video,init:send) else { throw GlideError(String(localized:"Screen track unavailable.")) }
         let dc = RTCDataChannelConfiguration()
         dc.isNegotiated = true; dc.channelId = 0; dc.isOrdered = true
-        guard let data = pc.dataChannel(forLabel:"",configuration:dc) else { throw GlideError("No command channel.") }
+        guard let data = pc.dataChannel(forLabel:"",configuration:dc) else { throw GlideError(String(localized:"No command channel.")) }
         let listener = Events()
         events = listener; channel = data; data.delegate = listener
         let offer = try await pc.offer(for:constraints)
@@ -532,7 +532,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         try await pc.setRemoteDescription(RTCSessionDescription(type:.answer,sdp:answer))
         for _ in 0..<750 where data.readyState != .open { try await Task.sleep(for:.milliseconds(20)) }
         try Task.checkCancellation()
-        guard data.readyState == .open else { throw GlideError("Could not open Skydive’s command channel.") }
+        guard data.readyState == .open else { throw GlideError(String(localized:"Could not open Skydive’s command channel.")) }
         let parameters = screen.sender.parameters
         parameters.degradationPreference = NSNumber(value:RTCDegradationPreference.maintainResolution.rawValue)
         screen.sender.parameters = parameters
@@ -583,7 +583,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                                  leftApp == model.backgrounded && (frame == nil || frame.map(valid) == false))
                 switch state {
                 case .disconnected:
-                    stop(data.readyState == .open ? "Phone control disconnected." : "Live channel closed.",
+                    stop(data.readyState == .open ? String(localized:"Phone control disconnected.") : String(localized:"Live channel closed."),
                          data.readyState == .open ? .phoneDisconnected : .channelClosed)
                     return
                 case .paused:
@@ -658,7 +658,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
             try await receive(bytes.data,model,arrival:bytes.arrival)
         }
         try Task.checkCancellation()
-        stop("Channel closed.", .channelClosed)
+        stop(String(localized:"Channel closed."), .channelClosed)
     }
 
     private func receiveFastFeedback(_ feedback: FastFeedback, arrival: Double) {
@@ -717,12 +717,12 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                     let buffer = RTCDataBuffer(data:try JSONSerialization.data(withJSONObject:reply),isBinary:false)
                     let sent = ProcessInfo.processInfo.systemUptime
                     guard channel?.sendData(buffer) == true else {
-                        stop("Could not acknowledge command.", .replyFailed)
+                        stop(String(localized:"Could not acknowledge command."), .replyFailed)
                         return
                     }
                     diagnostics.sentReply(id:replyID,at:sent)
                 } catch {
-                    stop("Could not acknowledge command.", .replyFailed)
+                    stop(String(localized:"Could not acknowledge command."), .replyFailed)
                 }
             }
         }
@@ -743,15 +743,15 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         switch event["type"] as? String {
         case "computer.safety.started": cancelContact(); checking = true; return
         case "computer.safety.finished":
-            guard event["outcome"] as? String != "blocked" else { failure = .safetyBlocked; throw GlideError("OpenAI blocked the action.") }
+            guard event["outcome"] as? String != "blocked" else { failure = .safetyBlocked; throw GlideError(String(localized:"OpenAI blocked the action.")) }
             checking = false; return
         case "error":
             diagnostics.serviceError(event,arrival:arrival)
             failure = .serviceError
-            throw GlideError("The service returned an error. Check the last action before starting again.")
+            throw GlideError(String(localized:"The service returned an error. Check the last action before starting again."))
         case "session.closed":
             failure = .serviceEnded
-            throw GlideError("Skydive ended the session.")
+            throw GlideError(String(localized:"Skydive ended the session."))
         case "computer.commands": diagnostics.batch()
         default: return
         }
@@ -768,7 +768,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         for (index,item) in updates.enumerated() {
             try Task.checkCancellation()
             guard let id = item["command_id"] as? String, !id.isEmpty,
-                  let body = item["command"] as? [String:Any] else { throw GlideError("Invalid command.") }
+                  let body = item["command"] as? [String:Any] else { throw GlideError(String(localized:"Invalid command.")) }
             if let result = receipts[id] { results.append(result); continue }
             let kind = body["type"] as? String
             if kind != "computer.ink" { flushReply() }
@@ -810,10 +810,10 @@ private final class Events: NSObject, RTCDataChannelDelegate {
             if kind == "computer.confirm" {
                 diagnostics.record(actionKind,.ended,since:began)
                 failure = .confirmation
-                throw GlideError("Stopped for a request requiring confirmation.") }
+                throw GlideError(String(localized:"Stopped for a request requiring confirmation.")) }
             if kind == "computer.hangup" {
                 diagnostics.record(actionKind,.ended,since:began)
-                stop("Voice assistant ended the call.", .hangup); return
+                stop(String(localized:"Voice assistant ended the call."), .hangup); return
             }
             var linkPath: GlideReport.LinkPath?
             var pickupMs: Int?
@@ -830,10 +830,10 @@ private final class Events: NSObject, RTCDataChannelDelegate {
             do {
                 let current = transition
                 guard streaming, leftApp == model.backgrounded,
-                      launch != nil || GlideCursor.permitsCommand(body, outsideApp:leftApp) else { throw GlideError("Screen control paused.") }
+                      launch != nil || GlideCursor.permitsCommand(body, outsideApp:leftApp) else { throw GlideError(String(localized:"Screen control paused.")) }
                 guard feedback.accepts(arrival:arrival,kind:kind) else {
                     issue = .oldView
-                    throw GlideError("Waiting for a command based on the new screen.")
+                    throw GlideError(String(localized:"Waiting for a command based on the new screen."))
                 }
                 // The server can batch a tap and subsequent typing. Give the next
                 // frame time to arrive instead of rejecting all but the first input.
@@ -844,7 +844,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                 diagnostics.frameWait(since:began)
                 issue = transition != current ? .screenChanged : (!model.inputReady ? .inputUnavailable : .frameTimeout)
                 guard transition == current, streaming, leftApp == model.backgrounded,
-                      frameTime > max(lastAction,shareAfter) else { throw GlideError("Screen changed.") }
+                      frameTime > max(lastAction,shareAfter) else { throw GlideError(String(localized:"Screen changed.")) }
                 issue = actionKind == .unknown ? .unsupported : .invalidAction
                 let verticalDrag = cursor.isVerticalDrag
                 if kind == "computer.wait" || kind == "computer.sleep" {
@@ -856,7 +856,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                     issue = checking ? .safetyCheck : .inputUnavailable
                     guard !checking, leftApp, model.backgrounded, let device, model.inputReady,
                           model.session?.id == device.id, model.latestFrame.map(valid) == true else {
-                        throw GlideError("Touch unavailable.")
+                        throw GlideError(String(localized:"Touch unavailable."))
                     }
                     issue = .deliveryFailed
                     if !touching {
@@ -869,7 +869,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                     if kind == "computer.release", lastMovement > 0, longPress || verticalDrag {
                         let remaining = (longPress ? 0.16 : 0.12) - (began-lastMovement)
                         if remaining > 0 { try await Task.sleep(for:.seconds(remaining)) }
-                        guard transition == current, touching else { throw GlideError("Drag cancelled.") }
+                        guard transition == current, touching else { throw GlideError(String(localized:"Drag cancelled.")) }
                     }
                     touching = true
                     resetTouchTimeout()
@@ -882,11 +882,11 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                         }
                         try Task.checkCancellation()
                         guard transition == current, streaming, leftApp, model.backgrounded, model.inputReady,
-                              model.session?.id == device.id else { throw GlideError("Touch interrupted.") }
+                              model.session?.id == device.id else { throw GlideError(String(localized:"Touch interrupted.")) }
                         try await device.command(CellUseRuntime.nativeCommand(event,width:Int(originalSize.width),height:Int(originalSize.height)))
                     }
                     try Task.checkCancellation()
-                    guard transition == current else { throw GlideError("Touch interrupted.") }
+                    guard transition == current else { throw GlideError(String(localized:"Touch interrupted.")) }
                     inputs += 1
                     if kind == "computer.move" { lastMovement = ProcessInfo.processInfo.systemUptime }
                     if kind == "computer.release" {
@@ -903,7 +903,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                           Date().timeIntervalSince(frameTime) < 1.5,
                           launch.permitted(disabled:UserDefaults.standard.bool(forKey:"launch.disabled"),
                               routineEnabled:UserDefaults.standard.bool(forKey:"launch.alarmRoutine"),
-                              outside:leftApp,attempted:failedLaunches) else { throw GlideError("Launch unavailable.") }
+                              outside:leftApp,attempted:failedLaunches) else { throw GlideError(String(localized:"Launch unavailable.")) }
                     // An open callback acknowledges the handoff only. Require a fresh
                     // view before accepting another command, even across scene changes.
                     let sessionID = generation
@@ -914,10 +914,10 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                     pickupMs = launcher.pickupMs
                     serviceMs = launcher.serviceMs
                     try Task.checkCancellation()
-                    guard sessionID == generation, streaming else { throw GlideError("Session changed.") }
+                    guard sessionID == generation, streaming else { throw GlideError(String(localized:"Session changed.")) }
                     if path.blocksRepeat || launch == .routine { failedLaunches.insert(launch) }
                     issue = .deliveryFailed
-                    guard opened || path.needsVerification else { throw GlideError("Use visual navigation.") }
+                    guard opened || path.needsVerification else { throw GlideError(String(localized:"Use visual navigation.")) }
                     // A timed-out request may still have foregrounded the app.
                     // Keep the navigation fence until a post-launch image is sent.
                     if opened { inputs += 1 }
@@ -936,7 +936,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                     guard !checking, let device, model.session?.id == device.id, model.inputReady,
                           frameTime > lastAction,
                           Date().timeIntervalSince(frameTime) < 1.5, model.latestFrame.map(valid) == true
-                    else { throw GlideError("Home unavailable.") }
+                    else { throw GlideError(String(localized:"Home unavailable.")) }
                     issue = .deliveryFailed
                     try await device.command(.buttonTap(.home))
                     try Task.checkCancellation()
@@ -948,7 +948,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                     cursor = GlideCursor(width:cursor.width,height:cursor.height)
                 } else if let action = try cursor.decode(body) {
                     issue = checking ? .safetyCheck : .inputUnavailable
-                    guard !checking, let device, frameTime > lastAction else { throw GlideError("Input unavailable.") }
+                    guard !checking, let device, frameTime > lastAction else { throw GlideError(String(localized:"Input unavailable.")) }
                     if case let .tap(x,y) = action { tapped = true; tapPoint = CGPoint(x:x,y:y) }
                     let size = originalSize
                     issue = .deliveryFailed
@@ -988,7 +988,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                 }
                 if (navigated || tapped) && streaming {
                     if note == nil {
-                        display(SessionNote(.progress,verticalScroll ? "Scrolling…" : "Checking the screen…"))
+                        display(SessionNote(.progress,verticalScroll ? String(localized:"Scrolling…") : String(localized:"Checking the screen…")))
                     }
                     feedback.began(at:lastAction,vertical:verticalScroll,tap:tapped,target:tapPoint)
                     if navigated { cursor = GlideCursor(width:cursor.width,height:cursor.height) }
@@ -1000,7 +1000,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                     }
                     if feedback.pending != nil && streaming {
                         diagnostics.navigationTimeout()
-                        display(SessionNote(.help,"Waiting for the screen to settle."))
+                        display(SessionNote(.help,String(localized:"Waiting for the screen to settle.")))
                     }
                 }
             } catch {
@@ -1015,9 +1015,9 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                 diagnostics.record(actionKind,issue,since:began,arrival:arrival,scroll:scrollStep,link:linkPath,pickupMs:pickupMs,serviceMs:serviceMs)
                 if launch == nil && streaming && arrival >= acceptingNotesSince && !checking {
                     switch issue {
-                    case .unsupported, .invalidAction: display(SessionNote(.help,"I can’t perform that action on this iPhone."))
-                    case .deliveryFailed, .inputUnavailable: display(SessionNote(.help,"I couldn’t control this screen. Try again."))
-                    case .frameTimeout: display(SessionNote(.help,"I couldn’t see an updated screen."))
+                    case .unsupported, .invalidAction: display(SessionNote(.help,String(localized:"I can’t perform that action on this iPhone.")))
+                    case .deliveryFailed, .inputUnavailable: display(SessionNote(.help,String(localized:"I couldn’t control this screen. Try again.")))
+                    case .frameTimeout: display(SessionNote(.help,String(localized:"I couldn’t see an updated screen.")))
                     default: break
                     }
                 }
@@ -1036,7 +1036,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
             let reply: [String:Any] = ["type":"computer.command.results","event_id":replyID,"results":results,"held_modifiers":[String]()]
             let buffer = RTCDataBuffer(data:try JSONSerialization.data(withJSONObject:reply),isBinary:false)
             let sent = ProcessInfo.processInfo.systemUptime
-            guard channel?.sendData(buffer) == true else { throw GlideError("Could not acknowledge command.") }
+            guard channel?.sendData(buffer) == true else { throw GlideError(String(localized:"Could not acknowledge command.")) }
             diagnostics.sentReply(id:replyID,at:sent)
 
         }

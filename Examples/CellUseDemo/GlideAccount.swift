@@ -34,12 +34,12 @@ struct SessionVault {
         if status == errSecItemNotFound {
             status = SecItemAdd(query.merging(attributes){ _,v in v } as CFDictionary,nil)
         }
-        guard status == errSecSuccess else { throw GlideError("Unlock your phone to save your sign-in.") }
+        guard status == errSecSuccess else { throw GlideError(String(localized:"Unlock your phone to save your sign-in.")) }
     }
     func clear() throws {
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw GlideError("Couldn’t remove the saved sign-in. Unlock your iPhone and try again.")
+            throw GlideError(String(localized:"Couldn’t remove the saved sign-in. Unlock your iPhone and try again."))
         }
     }
 }
@@ -75,10 +75,10 @@ struct SessionVault {
         if path.hasSuffix("deviceauth/token"), [403,404].contains(status) { return nil }
         if values["grant_type"] == "refresh_token", [400,401].contains(status) {
             try logout()
-            throw GlideError("Your sign-in expired. Connect ChatGPT again.")
+            throw GlideError(String(localized:"Your sign-in expired. Connect ChatGPT again."))
         }
         guard status == 200, let json = try JSONSerialization.jsonObject(with:data) as? [String:Any] else {
-            throw GlideError("Sign-in failed (HTTP \(status)). Check device code access in ChatGPT settings.")
+            throw GlideError(String(localized:"Sign-in failed (HTTP \(status)). Check device code access in ChatGPT settings."))
         }
         return json
     }
@@ -103,7 +103,7 @@ struct SessionVault {
         defer { busy = false; code = "" }
         guard let start = try await post("/api/accounts/deviceauth/usercode", ["client_id":client]),
               let id = start["device_auth_id"] as? String, let userCode = start["user_code"] as? String else {
-            throw GlideError("OpenAI did not return a device code.")
+            throw GlideError(String(localized:"OpenAI did not return a device code."))
         }
         code = userCode
         let interval = max(2, min(60, Int(String(describing:start["interval"] ?? 5)) ?? 5))
@@ -112,19 +112,19 @@ struct SessionVault {
             try await Task.sleep(for:.seconds(interval))
             guard let grant = try await post("/api/accounts/deviceauth/token", ["device_auth_id":id,"user_code":userCode]) else { continue }
             guard let auth = grant["authorization_code"] as? String, let verifier = grant["code_verifier"] as? String else {
-                throw GlideError("OpenAI did not complete sign-in.")
+                throw GlideError(String(localized:"OpenAI did not complete sign-in."))
             }
             try await exchange(auth,verifier:verifier,redirect:issuer+"/deviceauth/callback")
             return
         }
-        throw GlideError("Sign-in expired. Request a new code.")
+        throw GlideError(String(localized:"Sign-in expired. Request a new code."))
     }
 
     private func exchange(_ auth:String, verifier:String, redirect:String) async throws {
         guard let result = try await post("/oauth/token", ["grant_type":"authorization_code","code":auth,
                     "redirect_uri":redirect,"client_id":client,"code_verifier":verifier],form:true),
                   let access = result["access_token"] as? String, !access.isEmpty else {
-                throw GlideError("OpenAI did not complete sign-in.")
+                throw GlideError(String(localized:"OpenAI did not complete sign-in."))
             }
             var accountID: String?
             if let token = result["id_token"] as? String {
@@ -153,11 +153,11 @@ struct SessionVault {
     private func renew(_ old: GlideSession) async throws {
         guard let refresh = old.refresh, !refresh.isEmpty else {
             try logout()
-            throw GlideError("Your sign-in expired. Connect ChatGPT again.")
+            throw GlideError(String(localized:"Your sign-in expired. Connect ChatGPT again."))
         }
         guard let result = try await post("/oauth/token",["grant_type":"refresh_token","client_id":client,"refresh_token":refresh]),
               let access = result["access_token"] as? String, !access.isEmpty,
-              self.session?.access == old.access else { throw GlideError("Couldn’t renew your sign-in. Try again.") }
+              self.session?.access == old.access else { throw GlideError(String(localized:"Couldn’t renew your sign-in. Try again.")) }
         try save(result,access:access,accountID:old.accountID,previous:old)
     }
     func usage() async -> AccountUsage? {
@@ -179,7 +179,7 @@ struct SessionVault {
         if let current = session, let expiry = current.expires, expiry.timeIntervalSinceNow < 90 {
             try await renew(current)
         }
-        guard let current = session else { throw GlideError("Sign in first.") }
+        guard let current = session else { throw GlideError(String(localized:"Sign in first.")) }
         var request = URLRequest(url:URL(string:"https://chatgpt.com/realtime/sd")!, timeoutInterval:24)
         request.httpMethod = "POST"
         request.setValue("Bearer " + current.access, forHTTPHeaderField:"Authorization")
@@ -263,7 +263,7 @@ struct SessionVault {
         try Task.checkCancellation()
         if (response as? HTTPURLResponse)?.statusCode == 401 {
             try await renew(current)
-            guard let renewed = self.session else { throw GlideError("Sign in again.") }
+            guard let renewed = self.session else { throw GlideError(String(localized:"Sign in again.")) }
             request.setValue("Bearer " + renewed.access,forHTTPHeaderField:"Authorization")
             (data,response) = try await http.data(for:request)
             try Task.checkCancellation()
@@ -272,7 +272,7 @@ struct SessionVault {
         guard status == 200 || status == 201,
               let json = try JSONSerialization.jsonObject(with:data) as? [String:Any],
               let transport = json["transport"] as? [String:Any], let answer = transport["sdp"] as? String else {
-            throw GlideError("Skydive declined the session (HTTP \(status)). Check access and usage limits. The unofficial protocol may have changed.")
+            throw GlideError(String(localized:"Skydive declined the session (HTTP \(status)). Check access and usage limits. The unofficial protocol may have changed."))
         }
         return answer
     }

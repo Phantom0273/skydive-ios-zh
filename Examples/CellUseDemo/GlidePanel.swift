@@ -50,7 +50,7 @@ struct GlidePanel: View {
         }
         .font(.subheadline)
         .padding().background(.indigo.opacity(0.07), in: RoundedRectangle(cornerRadius: 22))
-        .confirmationDialog(vision ? "Send screenshots to OpenAI and allow up to 3 actions?" : "Allow one action in the next app?", isPresented: $confirm, titleVisibility: .visible) {
+        .confirmationDialog(vision ? String(localized:"Send screenshots to OpenAI and allow up to 3 actions?") : String(localized:"Allow one action in the next app?"), isPresented: $confirm, titleVisibility: .visible) {
             Button("Start and switch apps") {
                 model.armGlide(goal: command, key: vision ? key.trimmingCharacters(in: .whitespacesAndNewlines) : nil)
                 key = ""
