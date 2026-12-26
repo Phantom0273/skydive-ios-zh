@@ -345,6 +345,13 @@
 "Dictate Scroll up or down, Tap followed by a unique visible label, or Type followed by text. Type accepts up to 32 printable ASCII characters. Skydive keeps screen images on this phone in Local mode." = "Dictate Scroll up or down, Tap followed by a unique visible label, or Type followed by text. Type accepts up to 32 printable ASCII characters. Skydive keeps screen images on this phone in Local mode.";
 "Prepare the target app first. After starting, switch to it within 4 seconds. Return here to stop." = "Prepare the target app first. After starting, switch to it within 4 seconds. Return here to stop.";
 "%@ · %lld inputs accepted" = "%@ · %lld inputs accepted";
+"runner.status.idle" = "Idle";
+"runner.status.observing" = "Observing";
+"runner.status.deciding" = "Deciding";
+"runner.status.delivering" = "Delivering";
+"runner.status.waiting" = "Waiting";
+"runner.status.completed" = "Completed";
+"runner.status.stopped" = "Stopped";
 "Close this sheet and reconnect to run another task." = "Close this sheet and reconnect to run another task.";
 "Start task" = "Start task";
 "Return to phone setup to connect." = "Return to phone setup to connect.";

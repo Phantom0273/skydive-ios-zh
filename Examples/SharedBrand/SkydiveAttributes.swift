@@ -1,4 +1,5 @@
 import ActivityKit
+import Foundation
 
 struct SkydiveAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {

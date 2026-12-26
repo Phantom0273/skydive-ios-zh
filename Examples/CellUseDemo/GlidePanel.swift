@@ -33,7 +33,7 @@ struct GlidePanel: View {
             Text("Prepare the target app first. After starting, switch to it within 4 seconds. Return here to stop.")
                 .font(.callout.bold())
             if let run = model.agentRun {
-                Text("\(run.report.runner.status.rawValue.capitalized) · \(run.report.runner.acceptedInputCount) inputs accepted").bold()
+                Text("\(Self.statusLabel(run.report.runner.status)) · \(run.report.runner.acceptedInputCount) inputs accepted").bold()
                 if let reason = run.report.runner.stopReason { Text(reason) }
                 Text(model.glideStatus)
                 Text("Close this sheet and reconnect to run another task.")
@@ -56,5 +56,9 @@ struct GlidePanel: View {
                 key = ""
             }
         }
+    }
+
+    private static func statusLabel(_ status: PhoneActionRunner.Status) -> String {
+        NSLocalizedString("runner.status." + status.rawValue, comment: "")
     }
 }

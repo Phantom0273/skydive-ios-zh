@@ -345,6 +345,13 @@
 "Dictate Scroll up or down, Tap followed by a unique visible label, or Type followed by text. Type accepts up to 32 printable ASCII characters. Skydive keeps screen images on this phone in Local mode." = "可使用英文指令：Scroll up/down（上下滚动）、Tap + 唯一可见标签（点击）或 Type + 文本（输入，最多 32 个可打印 ASCII 字符）。本地模式下屏幕截图仅保留在本机。";
 "Prepare the target app first. After starting, switch to it within 4 seconds. Return here to stop." = "请先准备好目标 App。开始后请在 4 秒内切换到该 App，返回此处即可停止。";
 "%@ · %lld inputs accepted" = "%@ · 已接受 %lld 次输入";
+"runner.status.idle" = "空闲";
+"runner.status.observing" = "观察画面中";
+"runner.status.deciding" = "决策中";
+"runner.status.delivering" = "执行操作中";
+"runner.status.waiting" = "等待中";
+"runner.status.completed" = "已完成";
+"runner.status.stopped" = "已停止";
 "Close this sheet and reconnect to run another task." = "关闭此页面并重新连接即可运行下一个任务。";
 "Start task" = "开始任务";
 "Return to phone setup to connect." = "请先返回“手机设置”完成连接。";
