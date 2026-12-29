@@ -1,0 +1,10 @@
+#!name=Skydive Local Loopback
+#!desc=为 Skydive 提供 10.7.0.1 本机回环反射，避免与 Surge 抢占 VPN（仅适用于 Surge iOS < 6.2.0）
+#!system=ios
+
+[General]
+ipv6-vif = disabled
+tun-included-routes = %INSERT% 10.7.0.1/32
+
+[IP Rewrite]
+10.7.0.1 = reflect
