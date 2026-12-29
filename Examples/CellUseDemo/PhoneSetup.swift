@@ -9,6 +9,7 @@ struct PhoneSetup: View {
     @Bindable var model: ProbeModel
     @Environment(\.dismiss) private var dismiss
     @AppStorage("glide.connectedOnce") private var returning = false
+    @AppStorage("tunnel.external") private var externalVPN = false
     @State private var stage: Stage = .welcome
     @State private var work: Task<Void,Never>?
     @State private var issue = ""
@@ -119,7 +120,7 @@ struct PhoneSetup: View {
         .interactiveDismissDisabled(busy)
         .onAppear {
             if model.phoneReady { stage = .ready }
-            else if model.localConnection.status == .connected && model.initialized && !model.hasSession {
+            else if (model.localConnection.status == .connected || externalVPN) && model.initialized && !model.hasSession {
                 if model.devices.isEmpty { stage = .pair }
                 else if model.devices.count > 1 || (UserDefaults.standard.string(forKey:"glide.lastPhone").map { saved in
                     !model.devices.contains { $0.id.rawValue == saved }
@@ -144,7 +145,11 @@ struct PhoneSetup: View {
         case .welcome, .starting:
             VStack(spacing:18) {
                 item("network","Local network","Tap Allow so Skydive can find this iPhone.")
-                item("shield","VPN configuration","Tap Allow to connect Skydive to this phone. This can replace another active VPN. Your regular internet traffic stays outside Skydive.")
+                if externalVPN {
+                    item("shield","External VPN loopback","Skydive will reuse your active VPN app’s 10.7.0.1 loopback without starting its own VPN.")
+                } else {
+                    item("shield","VPN configuration","Tap Allow to connect Skydive to this phone. This can replace another active VPN. Your regular internet traffic stays outside Skydive.")
+                }
             }.card()
         case .pair, .pairing:
             if let code = model.pairingCode, stage == .pairing {
@@ -224,10 +229,12 @@ struct PhoneSetup: View {
         work = Task {
             if model.hasSession || model.agentRun != nil || model.initialized { await model.stop() }
             guard !Task.isCancelled else { return }
-            do { try await model.localConnection.connect(displayName:"Skydive") }
-            catch {
-                if !Task.isCancelled { fail(String(localized:"Allow Skydive to add a VPN configuration. If another VPN is active, pause it first.")) }
-                return
+            if !externalVPN {
+                do { try await model.localConnection.connect(displayName:"Skydive") }
+                catch {
+                    if !Task.isCancelled { fail(String(localized:"Allow Skydive to add a VPN configuration. If another VPN is active, pause it first.")) }
+                    return
+                }
             }
             guard !Task.isCancelled else { return }
             await model.prepare()

@@ -69,6 +69,10 @@
 "Test microphone" = "测试麦克风";
 "Usage & history" = "用量与历史记录";
 "Open apps directly" = "直接打开 App";
+"Use external VPN loopback" = "使用外部 VPN 回环";
+"Skips Skydive’s built-in VPN so your proxy app (such as Surge with 10.7.0.1 reflection) stays active." = "跳过 Skydive 内置 VPN，避免抢占手机代理应用（需在 Surge 等代理中配置 10.7.0.1 回环反射）。";
+"External VPN loopback" = "外部 VPN 回环";
+"Skydive will reuse your active VPN app’s 10.7.0.1 loopback without starting its own VPN." = "Skydive 将直接复用当前代理应用的 10.7.0.1 回环通道，不会启动内置 VPN。";
 "Use my alarm shortcut" = "使用我的闹钟快捷指令";
 "Say “Run my alarm shortcut” to run your saved Skydive Alarms shortcut once per session. Only enable this if you trust its actions." = "说出“运行我的闹钟快捷指令”，每次会话可运行一次已保存的 Skydive Alarms 快捷指令。请仅在信任其操作时启用。";
 "Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms." = "时钟、Spotify 和地图无需搜索即可直接打开。可选闹钟例程需要创建一个名为 Skydive Alarms 的受信任快捷指令。";

@@ -69,6 +69,10 @@
 "Test microphone" = "Test microphone";
 "Usage & history" = "Usage & history";
 "Open apps directly" = "Open apps directly";
+"Use external VPN loopback" = "Use external VPN loopback";
+"Skips Skydive’s built-in VPN so your proxy app (such as Surge with 10.7.0.1 reflection) stays active." = "Skips Skydive’s built-in VPN so your proxy app (such as Surge with 10.7.0.1 reflection) stays active.";
+"External VPN loopback" = "External VPN loopback";
+"Skydive will reuse your active VPN app’s 10.7.0.1 loopback without starting its own VPN." = "Skydive will reuse your active VPN app’s 10.7.0.1 loopback without starting its own VPN.";
 "Use my alarm shortcut" = "Use my alarm shortcut";
 "Say “Run my alarm shortcut” to run your saved Skydive Alarms shortcut once per session. Only enable this if you trust its actions." = "Say “Run my alarm shortcut” to run your saved Skydive Alarms shortcut once per session. Only enable this if you trust its actions.";
 "Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms." = "Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms.";

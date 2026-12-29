@@ -337,6 +337,7 @@ private struct SkydiveSettings: View {
     let diagnostics: GlideDiagnostics
     @Environment(\.dismiss) private var dismiss
     @AppStorage("skydive.shareConsent.v2") private var consent = false
+    @AppStorage("tunnel.external") private var externalVPN = false
     @AppStorage("launch.disabled") private var launchDisabled = false
     @AppStorage("launch.alarmRoutine") private var alarmRoutine = false
     @State private var checkingPhone = false
@@ -390,6 +391,14 @@ private struct SkydiveSettings: View {
                     Button { destination = .usage } label: {
                         Label("Usage & history",systemImage:"chart.bar")
                     }
+                }
+                Section {
+                    Toggle("Use external VPN loopback",isOn:$externalVPN)
+                        .onChange(of:externalVPN) { _, enabled in
+                            if enabled { model.localConnection.disconnect() }
+                        }
+                } footer: {
+                    Text("Skips Skydive’s built-in VPN so your proxy app (such as Surge with 10.7.0.1 reflection) stays active.")
                 }
                 Section {
                     Toggle("Open apps directly",isOn:Binding(get:{ !launchDisabled },set:{ launchDisabled = !$0 }))

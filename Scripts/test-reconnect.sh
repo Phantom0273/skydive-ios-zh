@@ -18,6 +18,7 @@ import Foundation
     static let shared = MockDefaults()
     var values = [String:Any]()
     func string(forKey key:String) -> String? { values[key] as? String }
+    func bool(forKey key:String) -> Bool { values[key] as? Bool ?? false }
     func set(_ value:Any,forKey key:String) { values[key] = value }
 }
 struct DeviceSummary {
@@ -101,6 +102,10 @@ struct Frame {
         await idle.stop()
         try await idle.restorePhone()
         precondition(idle.readyToStream && idle.opened == "one")
+        MockDefaults.shared.set(true,forKey:"tunnel.external")
+        let external = ProbeModel()
+        try await external.restorePhone()
+        precondition(external.localConnection.calls == 0 && external.readyToStream && external.opened == "one")
         print("Reconnect, cancellation and repeated screenshot sessions passed")
     }
 }
