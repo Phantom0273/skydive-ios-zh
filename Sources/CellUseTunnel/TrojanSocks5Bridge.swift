@@ -1061,6 +1061,7 @@ private final class ProbeRunner: @unchecked Sendable {
     private let conn: NWConnection
     private let startInstant = ContinuousClock.now
     private var finished = false
+    private var selfRetain: ProbeRunner?
 
     init(
         node: TrojanConfiguration,
@@ -1097,6 +1098,7 @@ private final class ProbeRunner: @unchecked Sendable {
     }
 
     func start() {
+        selfRetain = self
         probeQueue.asyncAfter(deadline: .now() + timeoutSeconds) { [weak self] in
             self?.finish(.failure(TrojanBridgeError.handshakeTimedOut))
         }
@@ -1164,6 +1166,7 @@ private final class ProbeRunner: @unchecked Sendable {
         conn.stateUpdateHandler = nil
         conn.cancel()
         completion(result)
+        selfRetain = nil
     }
 }
 #endif
