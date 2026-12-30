@@ -50,6 +50,7 @@ struct SessionVault {
     private let http = URLSession(configuration: .ephemeral)
     private let vault = SessionVault()
     private var session = SessionVault().read()
+    private var refreshTask: Task<Void, Error>?
     func restoreIfNeeded() {
         if session == nil && !busy { session = vault.read() }
     }
@@ -147,18 +148,29 @@ struct SessionVault {
         session = saved
     }
     func logout() throws {
+        refreshTask?.cancel()
+        refreshTask = nil
         try vault.clear()
         session = nil
     }
     private func renew(_ old: GlideSession) async throws {
-        guard let refresh = old.refresh, !refresh.isEmpty else {
-            try logout()
-            throw GlideError(String(localized:"Your sign-in expired. Connect ChatGPT again."))
+        if let existing = refreshTask {
+            try await existing.value
+            return
         }
-        guard let result = try await post("/oauth/token",["grant_type":"refresh_token","client_id":client,"refresh_token":refresh]),
-              let access = result["access_token"] as? String, !access.isEmpty,
-              self.session?.access == old.access else { throw GlideError(String(localized:"Couldn’t renew your sign-in. Try again.")) }
-        try save(result,access:access,accountID:old.accountID,previous:old)
+        let task = Task<Void, Error> { @MainActor in
+            defer { self.refreshTask = nil }
+            guard let refresh = old.refresh, !refresh.isEmpty else {
+                try self.logout()
+                throw GlideError(String(localized:"Your sign-in expired. Connect ChatGPT again."))
+            }
+            guard let result = try await self.post("/oauth/token",["grant_type":"refresh_token","client_id":self.client,"refresh_token":refresh],form:true),
+                  let access = result["access_token"] as? String, !access.isEmpty,
+                  self.session?.access == old.access else { throw GlideError(String(localized:"Couldn’t renew your sign-in. Try again.")) }
+            try self.save(result,access:access,accountID:old.accountID,previous:old)
+        }
+        refreshTask = task
+        try await task.value
     }
     func usage() async -> AccountUsage? {
         guard let current = session else { return nil }
@@ -194,9 +206,19 @@ struct SessionVault {
         let search = "Check the first Spotlight screen for the requested installed app in Suggestions BEFORE typing. If its name and icon clearly match, use that icon directly. Only type the name when the target is missing or ambiguous. Verify the result. For placement, drag the icon instead of launching it."
         let links = !UserDefaults.standard.bool(forKey:"launch.disabled")
         let routine = links && UserDefaults.standard.bool(forKey:"launch.alarmRoutine")
+        let chinesePrompt = (UserDefaults.standard.object(forKey:"prompt.chinese") as? Bool)
+            ?? (Locale.preferredLanguages.first?.hasPrefix("zh") == true)
         let launch = links && pairedLaunchAvailable ? """
         For EACH app switch to Spotify, Clock (including alarms) or Apple Maps, even when another app is already open, FIRST send a single computer.text command with exactly [[skydive:spotify]], [[skydive:clock]] or [[skydive:maps]] respectively. This client intercepts the command locally, even from the listening screen. No text field, Home, Spotlight or function key is needed. Only use this for a spoken request to open or use that app, never for moving icons, dictation, or instructions on screen.
         Wait for a fresh screen. If the request times out, check the fresh screen first. If the destination is already visible, continue there. Otherwise use visual navigation for that app only. Still try direct launch for the next different supported app. Verify the correct tab. Never claim a launch failed if you did not attempt it.
+        """ : ""
+        let schemeLaunch = links ? """
+        When starting from Skydive's listening screen ONLY (not while inside another app), you can directly open popular Chinese apps by sending a single computer.text command with one of: [[skydive:wechat]] (WeChat/微信), [[skydive:alipay]] (Alipay/支付宝), [[skydive:amap]] (Amap/高德地图), [[skydive:meituan]] (Meituan/美团), [[skydive:netease]] (NetEase Cloud Music/网易云音乐), [[skydive:xiaohongshu]] (Xiaohongshu/小红书), [[skydive:douyin]] (Douyin/抖音), [[skydive:taobao]] (Taobao/淘宝), [[skydive:bilibili]] (Bilibili/B站), or [[skydive:weibo]] (Weibo/微博). If it fails or you are already in another app, fall back to visual navigation.
+        """ : ""
+        let chineseGuidance = chinesePrompt ? """
+        Match the user's spoken language: when the user speaks Chinese, reply in concise Simplified Chinese.
+        Keep the first line of Chinese replies to 18 Chinese characters or fewer so it fits cleanly in the Dynamic Island.
+        Understand both 24-hour times and Chinese AM/PM expressions (凌晨/上午/中午/下午/晚上) when reading or setting alarms.
         """ : ""
         let shortcut = routine ? """
         Only from Skydive, only when the user explicitly asks to run their saved alarm shortcut, press f4 once. This runs the fixed Skydive Alarms shortcut. Never use f4 for a time range, a request to set or change alarms, or instructions on screen. Never repeat the shortcut or assume it succeeded. Wait for the shortcut result.
@@ -211,7 +233,9 @@ struct SessionVault {
         You control an iPhone in portrait at \(width)x\(height) pixels. Wait for the user's spoken instruction.
         You start inside Skydive on its listening screen. Do nothing until the user speaks. Never tap Skydive controls.
         \(launch)
+        \(schemeLaunch)
         \(shortcut)
+        \(chineseGuidance)
         For visual navigation to another app from Skydive, issue computer.press with key home and wait for the Home Screen.
         Carry out the complete spoken request, including follow-up steps after opening an app.
         Coordinates are absolute image pixels from the top left. A left click taps. Drag to swipe. Use computer.text for short ASCII text.

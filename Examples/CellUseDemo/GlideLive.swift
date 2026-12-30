@@ -86,6 +86,9 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         note = next
         if let next, next.needsAlert, arrival != nil {
             lastServerReplyAt = start
+            if UserDefaults.standard.bool(forKey:"replies.speak") {
+                speaker.speak(next.text)
+            }
         }
         var islandRequested: Bool?
         if let next {
@@ -153,6 +156,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
     }
     private(set) var inputs = 0
     @ObservationIgnored private let activity = SessionActivity()
+    @ObservationIgnored private let speaker = ReplySpeaker()
     private var run: Task<Void,Never>?
     private var pump: Task<Void,Never>?
     private var feedbackPump: Task<Void,Never>?
@@ -166,6 +170,17 @@ private final class Events: NSObject, RTCDataChannelDelegate {
     private var events: Events?
     private var cursor = GlideCursor(width:720,height:1560)
     private var receipts: [String:[String:Any]] = [:]
+    private var receiptOrder: [String] = []
+    private func storeReceipt(_ result: [String:Any], for id: String) {
+        if receipts[id] == nil {
+            receiptOrder.append(id)
+            if receiptOrder.count > 512 {
+                let oldest = receiptOrder.removeFirst()
+                receipts.removeValue(forKey:oldest)
+            }
+        }
+        receipts[id] = result
+    }
     @ObservationIgnored let diagnostics = GlideDiagnostics()
     @ObservationIgnored private let frameGate = SignalGate()
     @ObservationIgnored private var audioObserver: NSObjectProtocol?
@@ -179,6 +194,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
     private var originalSize = CGSize.zero
     @ObservationIgnored private let launcher = PairedLauncher()
     private var failedLaunches = Set<QuickLaunch>()
+    private var failedSchemes = Set<AppSchemeLaunch>()
     private var leftApp = false
     private var shareAfter = Date.distantFuture
 
@@ -274,9 +290,19 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         guard let pc = peer else { return }
         audioMonitor = Task {
             var health = AudioHealth(now:ProcessInfo.processInfo.systemUptime)
+            var wasSpeaking = false
             while !Task.isCancelled && streaming {
                 do { try await Task.sleep(for:.milliseconds(audioReady ? 500 : (quietInput ? 400 : 125))) } catch { return }
                 guard !Task.isCancelled, streaming, peer === pc else { return }
+                if speaker.isSpeaking {
+                    wasSpeaking = true
+                    continue
+                }
+                if wasSpeaking {
+                    wasSpeaking = false
+                    health = AudioHealth(now:ProcessInfo.processInfo.systemUptime)
+                    continue
+                }
                 let counters: MediaCounters = await withCheckedContinuation { reply in
                     pc.statistics { report in
                         var sample = MediaCounters()
@@ -356,6 +382,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
 
     func pause() {
         guard streaming else { return }
+        speaker.stop()
         launcher.cancelLaunch()
         transition = UUID()
         cancelContact()
@@ -394,6 +421,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
 
     func stop(_ reason: String = String(localized:"Session ended."), _ end: GlideReport.End = .stopped) {
         guard active else { return }
+        speaker.stop()
         launcher.cancelLaunch()
         if let audioObserver { NotificationCenter.default.removeObserver(audioObserver) }
         audioObserver = nil
@@ -451,7 +479,16 @@ private final class Events: NSObject, RTCDataChannelDelegate {
         origin = ProcessInfo.processInfo.systemUptime
         failedInputs = 0; frameTime = .distantPast; lastAction = .distantPast
         failedLaunches.removeAll()
-        leftApp = false; checking = false; inputs = 0; receipts.removeAll()
+        failedSchemes.removeAll()
+        leftApp = false; checking = false; inputs = 0; receipts.removeAll(); receiptOrder.removeAll()
+        speaker.onSpeakingChanged = { [weak self] speaking in
+            guard let self else { return }
+            if speaking {
+                self.microphone?.isEnabled = false
+            } else if self.streaming && !self.paused {
+                self.microphone?.isEnabled = true
+            }
+        }
         originalSize = CGSize(width:frame.image.width,height:frame.image.height)
         cursor = GlideCursor(width:720,height:2*Int((360*originalSize.height/originalSize.width).rounded()))
         let id = generation
@@ -706,7 +743,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                 var result: [String:Any] = ["command_id":cmd.id,"status":handled ? "succeeded" : "failed",
                     "timestamp":Int((ProcessInfo.processInfo.systemUptime-origin)*1e6)]
                 if !handled { result["code"] = "execution_failed" }
-                receipts[cmd.id] = result
+                storeReceipt(result,for:cmd.id)
                 results.append(result)
             }
             flushReply()
@@ -774,8 +811,10 @@ private final class Events: NSObject, RTCDataChannelDelegate {
             if kind != "computer.ink" { flushReply() }
             let began = ProcessInfo.processInfo.systemUptime
             let launch = QuickLaunch.parse(body)
+            let schemeLaunch = launch == nil ? AppSchemeLaunch.parse(body) : nil
             let actionKind: GlideReport.Kind
             if let launch { actionKind = launch == .routine ? .shortcut : .launch }
+            else if schemeLaunch != nil { actionKind = .launch }
             else { actionKind = GlideCursor.requestsHome(body) ? .home : .init(command:kind) }
             // Text replies never enter the touch or keyboard decoder.
             if kind == "computer.ink" || kind == "computer.annotations.clear" {
@@ -803,7 +842,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                 var result: [String:Any] = ["command_id":id,"status":handled ? "succeeded" : "failed",
                     "timestamp":Int((ProcessInfo.processInfo.systemUptime-origin)*1e6)]
                 if !handled { result["code"] = "execution_failed" }
-                receipts[id] = result
+                storeReceipt(result,for:id)
                 results.append(result)
                 continue
             }
@@ -830,7 +869,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
             do {
                 let current = transition
                 guard streaming, leftApp == model.backgrounded,
-                      launch != nil || GlideCursor.permitsCommand(body, outsideApp:leftApp) else { throw GlideError(String(localized:"Screen control paused.")) }
+                      launch != nil || schemeLaunch != nil || GlideCursor.permitsCommand(body, outsideApp:leftApp) else { throw GlideError(String(localized:"Screen control paused.")) }
                 guard feedback.accepts(arrival:arrival,kind:kind) else {
                     issue = .oldView
                     throw GlideError(String(localized:"Waiting for a command based on the new screen."))
@@ -927,6 +966,28 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                         receipt["status"] = "failed"
                         receipt["code"] = "execution_failed"
                     }
+                    navigated = true
+                    lastAction = Date()
+                    shareAfter = lastAction.addingTimeInterval(0.35)
+                    frameTime = .distantPast
+                } else if let schemeLaunch {
+                    issue = checking ? .safetyCheck : .inputUnavailable
+                    guard !checking, !touching, cursor.dragStart == nil, model.inputReady,
+                          let device, model.session?.id == device.id, model.latestFrame.map(valid) == true,
+                          Date().timeIntervalSince(frameTime) < 1.5,
+                          schemeLaunch.permitted(disabled:UserDefaults.standard.bool(forKey:"launch.disabled"),
+                              outside:leftApp,attempted:failedSchemes) else { throw GlideError(String(localized:"Launch unavailable.")) }
+                    let sessionID = generation
+                    let (opened,path) = try await launcher.openScheme(schemeLaunch) {
+                        streaming && !checking && generation == sessionID && model.session?.id == device.id
+                    }
+                    linkPath = path
+                    try Task.checkCancellation()
+                    guard sessionID == generation, streaming else { throw GlideError(String(localized:"Session changed.")) }
+                    if !opened { failedSchemes.insert(schemeLaunch) }
+                    issue = .deliveryFailed
+                    guard opened else { throw GlideError(String(localized:"Use visual navigation.")) }
+                    inputs += 1
                     navigated = true
                     lastAction = Date()
                     shareAfter = lastAction.addingTimeInterval(0.35)
@@ -1028,7 +1089,7 @@ private final class Events: NSObject, RTCDataChannelDelegate {
                 receipt["code"] = "execution_failed"
             }
             receipt["timestamp"] = Int((ProcessInfo.processInfo.systemUptime-origin)*1e6)
-            receipts[id] = receipt; results.append(receipt)
+            storeReceipt(receipt,for:id); results.append(receipt)
         }
         if !results.isEmpty {
             failure = .replyFailed

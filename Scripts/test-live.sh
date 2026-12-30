@@ -67,6 +67,18 @@ for (name,app) in [("spotify",QuickLaunch.spotify),("clock",.clock),("maps",.map
 for invalid in ["[[skydive:routine]]","[[skydive:clock]] trailing","[[skydive:shortcuts://]]"] {
     let cmd = ["type":"computer.text","text":invalid]
     precondition(QuickLaunch.parse(cmd) == nil)
+    precondition(AppSchemeLaunch.parse(cmd) == nil)
+    rejected(cmd)
+}
+for app in AppSchemeLaunch.allCases {
+    let token = "[[skydive:\(app.rawValue)]]"
+    let cmd = ["type":"computer.text","text":token]
+    precondition(QuickLaunch.parse(cmd) == nil)
+    precondition(AppSchemeLaunch.parse(cmd) == app)
+    precondition(app.permitted(disabled:false,outside:false,attempted:[]))
+    precondition(!app.permitted(disabled:true,outside:false,attempted:[]))
+    precondition(!app.permitted(disabled:false,outside:true,attempted:[]))
+    precondition(!app.permitted(disabled:false,outside:false,attempted:[app]))
     rejected(cmd)
 }
 rejected(ink)

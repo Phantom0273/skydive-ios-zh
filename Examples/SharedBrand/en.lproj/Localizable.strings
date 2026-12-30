@@ -74,8 +74,10 @@
 "External VPN loopback" = "External VPN loopback";
 "Skydive will reuse your active VPN app’s 10.7.0.1 loopback without starting its own VPN." = "Skydive will reuse your active VPN app’s 10.7.0.1 loopback without starting its own VPN.";
 "Use my alarm shortcut" = "Use my alarm shortcut";
+"Optimize for Chinese" = "Optimize for Chinese";
 "Say “Run my alarm shortcut” to run your saved Skydive Alarms shortcut once per session. Only enable this if you trust its actions." = "Say “Run my alarm shortcut” to run your saved Skydive Alarms shortcut once per session. Only enable this if you trust its actions.";
-"Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms." = "Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms.";
+"Clock, Spotify and Maps open from anywhere; popular Chinese apps (WeChat, Alipay, Amap, Meituan, etc.) open directly from the listening screen. Chinese optimization tunes replies for the Dynamic Island and 24-hour alarms." = "Clock, Spotify and Maps open from anywhere; popular Chinese apps (WeChat, Alipay, Amap, Meituan, etc.) open directly from the listening screen. Chinese optimization tunes replies for the Dynamic Island and 24-hour alarms.";
+"Chinese optimization guides Skydive to reply concisely in Chinese for the Dynamic Island and handle 24-hour alarms." = "Chinese optimization guides Skydive to reply concisely in Chinese for the Dynamic Island and handle 24-hour alarms.";
 "Test phone control" = "Test phone control";
 "Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts." = "Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts.";
 "Tests screen capture on this iPhone using your external VPN loopback. No ChatGPT session starts." = "Tests screen capture on this iPhone using your external VPN loopback. No ChatGPT session starts.";
@@ -320,7 +322,8 @@
 "Reply unavailable" = "Reply unavailable";
 "Pause sharing" = "Pause sharing";
 "Hide reply previews" = "Hide reply previews";
-"Skydive requests an expanded Dynamic Island for replies. Hide previews to keep the text in Skydive. You can always read answers in your inbox." = "Skydive requests an expanded Dynamic Island for replies. Hide previews to keep the text in Skydive. You can always read answers in your inbox.";
+"Speak replies aloud" = "Speak replies aloud";
+"Skydive requests an expanded Dynamic Island for replies. Hide previews to keep the text in Skydive. Enable spoken replies to read answers aloud on this iPhone using built-in speech synthesis." = "Skydive requests an expanded Dynamic Island for replies. Hide previews to keep the text in Skydive. Enable spoken replies to read answers aloud on this iPhone using built-in speech synthesis.";
 
 /* Microphone Check */
 "Say a few words during the five-second test." = "Say a few words during the five-second test.";

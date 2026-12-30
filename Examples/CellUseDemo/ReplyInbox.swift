@@ -138,11 +138,13 @@ struct ReplyHistory: View {
 
 struct ReplyPreferences: View {
     @AppStorage("replies.private") private var hide = false
+    @AppStorage("replies.speak") private var speak = false
     var body: some View {
         Section {
             Toggle("Hide reply previews",isOn:$hide)
+            Toggle("Speak replies aloud",isOn:$speak)
         } footer: {
-            Text("Skydive requests an expanded Dynamic Island for replies. Hide previews to keep the text in Skydive. You can always read answers in your inbox.")
+            Text("Skydive requests an expanded Dynamic Island for replies. Hide previews to keep the text in Skydive. Enable spoken replies to read answers aloud on this iPhone using built-in speech synthesis.")
         }
     }
 }

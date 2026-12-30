@@ -49,4 +49,14 @@ import UIKit
         }
         throw GlideError(String(localized:"Launch cancelled."))
     }
+
+    func openScheme(_ app: AppSchemeLaunch, valid: () -> Bool) async throws -> (Bool, GlideReport.LinkPath) {
+        pickupMs = nil
+        serviceMs = nil
+        try Task.checkCancellation()
+        guard valid() else { throw GlideError(String(localized:"Launch cancelled.")) }
+        guard UIApplication.shared.applicationState == .active else { return (false, .launchExpired) }
+        let opened = await UIApplication.shared.open(app.url, options: [:])
+        return (opened, .foreground)
+    }
 }

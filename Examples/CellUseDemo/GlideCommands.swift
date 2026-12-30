@@ -269,3 +269,36 @@ enum QuickLaunch: String, CaseIterable {
         return self != .routine || (routineEnabled && !outside)
     }
 }
+
+// Local foreground URL-scheme shortcuts for popular apps (available from Skydive's listening screen).
+enum AppSchemeLaunch: String, CaseIterable {
+    case wechat, alipay, amap, meituan, netease, xiaohongshu, douyin, taobao, bilibili, weibo
+
+    var url: URL {
+        switch self {
+        case .wechat: URL(string: "weixin://")!
+        case .alipay: URL(string: "alipay://")!
+        case .amap: URL(string: "iosamap://")!
+        case .meituan: URL(string: "imeituan://")!
+        case .netease: URL(string: "orpheus://")!
+        case .xiaohongshu: URL(string: "xhsdiscover://")!
+        case .douyin: URL(string: "snssdk1128://")!
+        case .taobao: URL(string: "taobao://")!
+        case .bilibili: URL(string: "bilibili://")!
+        case .weibo: URL(string: "sinaweibo://")!
+        }
+    }
+
+    static func parse(_ command: [String: Any]) -> Self? {
+        guard QuickLaunch.reserved(command),
+              command["modifiers"] == nil || (command["modifiers"] as? [Any])?.isEmpty == true,
+              let text = command["text"] as? String,
+              text.hasPrefix("[[skydive:"), text.hasSuffix("]]") else { return nil }
+        let name = String(text.dropFirst(10).dropLast(2)).lowercased()
+        return Self(rawValue: name)
+    }
+
+    func permitted(disabled: Bool, outside: Bool, attempted: Set<Self>) -> Bool {
+        !disabled && !outside && !attempted.contains(self)
+    }
+}

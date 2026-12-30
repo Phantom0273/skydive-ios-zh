@@ -74,8 +74,10 @@
 "External VPN loopback" = "外部 VPN 回环";
 "Skydive will reuse your active VPN app’s 10.7.0.1 loopback without starting its own VPN." = "Skydive 将直接复用当前代理应用的 10.7.0.1 回环通道，不会启动内置 VPN。";
 "Use my alarm shortcut" = "使用我的闹钟快捷指令";
+"Optimize for Chinese" = "中文交互优化";
 "Say “Run my alarm shortcut” to run your saved Skydive Alarms shortcut once per session. Only enable this if you trust its actions." = "说出“运行我的闹钟快捷指令”，每次会话可运行一次已保存的 Skydive Alarms 快捷指令。请仅在信任其操作时启用。";
-"Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms." = "时钟、Spotify 和地图无需搜索即可直接打开。可选闹钟例程需要创建一个名为 Skydive Alarms 的受信任快捷指令。";
+"Clock, Spotify and Maps open from anywhere; popular Chinese apps (WeChat, Alipay, Amap, Meituan, etc.) open directly from the listening screen. Chinese optimization tunes replies for the Dynamic Island and 24-hour alarms." = "时钟、Spotify 和苹果地图可在任意页面直达；微信、支付宝、高德、美团、小红书、抖音等常用国内 App 可在聆听页一句话直达。中文优化可让回复精简适配灵动岛并兼容 24 小时制闹钟。";
+"Chinese optimization guides Skydive to reply concisely in Chinese for the Dynamic Island and handle 24-hour alarms." = "开启后将引导 Skydive 跟随中文精简回复（首行适配灵动岛）并兼容 24 小时制及上下午闹钟。";
 "Test phone control" = "测试手机控制";
 "Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts." = "通过本地 VPN 测试此 iPhone 的屏幕捕获功能，不会启动 ChatGPT 会话。";
 "Tests screen capture on this iPhone using your external VPN loopback. No ChatGPT session starts." = "通过外部 VPN 回环测试此 iPhone 的屏幕捕获功能，不会启动 ChatGPT 会话。";
@@ -320,7 +322,8 @@
 "Reply unavailable" = "无法查看此回复";
 "Pause sharing" = "暂停共享";
 "Hide reply previews" = "隐藏回复预览";
-"Skydive requests an expanded Dynamic Island for replies. Hide previews to keep the text in Skydive. You can always read answers in your inbox." = "收到回复时，Skydive 会请求展开灵动岛。开启隐藏预览后，回复内容仅保留在应用内，随时可在回复记录中查看。";
+"Speak replies aloud" = "语音朗读回复";
+"Skydive requests an expanded Dynamic Island for replies. Hide previews to keep the text in Skydive. Enable spoken replies to read answers aloud on this iPhone using built-in speech synthesis." = "收到回复时，Skydive 会请求展开灵动岛。开启隐藏预览后文字仅留在应用内；开启语音朗读后将在本机离线朗读回复（播报期间自动静音麦克风防回声）。";
 
 /* 麦克风测试 */
 "Say a few words during the five-second test." = "请在 5 秒测试期间说几句话。";

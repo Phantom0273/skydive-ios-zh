@@ -343,6 +343,7 @@ private struct SkydiveSettings: View {
     @AppStorage("tunnel.external") private var externalVPN = false
     @AppStorage("launch.disabled") private var launchDisabled = false
     @AppStorage("launch.alarmRoutine") private var alarmRoutine = false
+    @AppStorage("prompt.chinese") private var chinesePrompt = Locale.preferredLanguages.first?.hasPrefix("zh") == true
     @State private var checkingPhone = false
     @State private var screenCheck = ""
     @State private var confirmSignOut = false
@@ -417,11 +418,14 @@ private struct SkydiveSettings: View {
                 Section {
                     Toggle("Open apps directly",isOn:Binding(get:{ !launchDisabled },set:{ launchDisabled = !$0 }))
                     if !launchDisabled { Toggle("Use my alarm shortcut",isOn:$alarmRoutine) }
+                    Toggle("Optimize for Chinese",isOn:$chinesePrompt)
                 } footer: {
                     if alarmRoutine && !launchDisabled {
                         Text("Say “Run my alarm shortcut” to run your saved Skydive Alarms shortcut once per session. Only enable this if you trust its actions.")
                     } else if !launchDisabled {
-                        Text("Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms.")
+                        Text("Clock, Spotify and Maps open from anywhere; popular Chinese apps (WeChat, Alipay, Amap, Meituan, etc.) open directly from the listening screen. Chinese optimization tunes replies for the Dynamic Island and 24-hour alarms.")
+                    } else {
+                        Text("Chinese optimization guides Skydive to reply concisely in Chinese for the Dynamic Island and handle 24-hour alarms.")
                     }
                 }
                 ReplyPreferences()

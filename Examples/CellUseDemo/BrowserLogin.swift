@@ -15,6 +15,7 @@ import CryptoKit
 
     init() throws {
         let params = NWParameters.tcp
+        params.allowLocalEndpointReuse = true
         params.requiredLocalEndpoint = .hostPort(host:"127.0.0.1",port:1455)
         listener = try NWListener(using:params)
     }
