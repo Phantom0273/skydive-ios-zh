@@ -2,16 +2,16 @@ import Foundation
 
 /// Reflects only TCP/UDP traffic addressed to this tunnel's configured peer.
 /// Source/destination exchange preserves IPv4 and TCP/UDP pseudoheader sums.
-struct LocalPacketRoute: Sendable {
+public struct LocalPacketRoute: Sendable {
     private let source: [UInt8]
     private let destination: [UInt8]
 
-    init(configuration: TunnelConfiguration) {
+    public init(configuration: TunnelConfiguration) {
         source = TunnelConfiguration.octets(configuration.interfaceAddress)!
         destination = TunnelConfiguration.octets(configuration.deviceAddress)!
     }
 
-    func reflect(_ packet: Data) -> Data? {
+    public func reflect(_ packet: Data) -> Data? {
         var bytes = Array(packet)
         guard bytes.count >= 20, bytes[0] >> 4 == 4 else { return nil }
         let headerLength = Int(bytes[0] & 0x0f) * 4

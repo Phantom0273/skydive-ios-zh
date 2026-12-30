@@ -470,3 +470,43 @@
 /* 快捷指令 */
 "Start Skydive" = "启动 Skydive";
 "Open Skydive and start sharing your screen and microphone with OpenAI using your sharing preferences." = "打开 Skydive，并按你的共享偏好开始向 OpenAI 共享屏幕和麦克风。";
+
+/* 内置 Trojan 代理与多节点自动切换 */
+"Built-in Trojan proxy" = "内置 Trojan 代理";
+"Off" = "已关闭";
+"Not configured" = "未配置";
+"%@ (%lld nodes)" = "%@（共 %lld 个节点）";
+"Auto-switch when unstable" = "不稳定时自动切换节点";
+"Auto-switched" = "已自动切换";
+"Unavailable" = "不可用";
+"Default" = "默认";
+"Edit" = "编辑";
+"Delete" = "删除";
+"Save" = "保存";
+"Import from clipboard" = "从剪贴板导入节点";
+"Add node manually" = "手动添加节点";
+"Test all nodes" = "测试全部节点延迟";
+"Test & pick fastest node" = "测速并切换最快节点";
+"Trojan proxy settings" = "Trojan 代理设置";
+"Switched to %@." = "已切换至 %@。";
+"Selected %@." = "已选择 %@。";
+"No reachable Trojan node responded." = "没有可用的 Trojan 节点响应。";
+"Nodes · Tap to select" = "节点列表 · 轻点切换默认节点";
+"Currently auto-switched to %@. Tap any node to switch manually." = "当前已自动切换至 %@。轻点任意节点即可手动切换。";
+"Tap a node to make it the default and switch immediately. Swipe left to edit or delete." = "轻点节点即可设为默认并立即切换；左滑可编辑或删除。";
+"Clipboard is empty. Copy your Surge trojan lines or trojan:// link first." = "剪贴板为空，请先复制 Surge 的 trojan 节点行或 trojan:// 链接。";
+"No valid pure-TLS Trojan node found in the clipboard." = "剪贴板中未识别到有效的纯 TLS Trojan 节点。";
+"Imported %lld Trojan node(s)." = "已成功导入 %lld 个 Trojan 节点。";
+"Name (optional, e.g. US 01)" = "节点名称（可选，如 美国 01）";
+"Server IP or domain" = "服务器 IP 或域名";
+"Port" = "端口";
+"Password" = "密码";
+"SNI (optional)" = "SNI（可选，如 baidu.com）";
+"Skip certificate verification" = "跳过证书验证";
+"Add Trojan node" = "添加 Trojan 节点";
+"Edit Trojan node" = "编辑 Trojan 节点";
+"Routes ChatGPT sign-in, signaling and voice through Skydive’s own VPN while keeping 10.7.0.1 phone control active. Starts on your default node and automatically switches to backup nodes if it times out or stalls." = "通过 Skydive 自身 VPN 同时承载 ChatGPT 登录/语音流量与 10.7.0.1 手机控制回环。默认优先使用你选定的节点，超时或卡顿时自动切换到备用节点。";
+"Supports pasting one or multiple Surge trojan lines (for example all 3 US nodes at once) or trojan:// links." = "支持一次粘贴单行或多行 Surge trojan 节点配置（例如一次复制全部 3 个美国节点），也支持 trojan:// 链接。";
+"Built-in Trojan proxy routes ChatGPT traffic and 10.7.0.1 phone control together through Skydive’s single VPN, with automatic failover across your nodes." = "内置 Trojan 代理通过单一 VPN 同时承载 ChatGPT 流量与 10.7.0.1 手机控制，并支持多节点自动故障切换。";
+"Use Built-in Trojan proxy to connect directly without another proxy app, or enable external VPN loopback only if your external proxy supports 10.7.0.1 packet reflection." = "开启“内置 Trojan 代理”即可无需外部代理应用直连；仅当外部代理支持 10.7.0.1 数据包反射时才使用外部 VPN 回环。";
+"Tap Allow to connect Skydive’s VPN for both phone control and your configured Trojan proxy nodes." = "请轻点“允许”，以连接包含手机控制与内置 Trojan 代理节点的 Skydive VPN。";

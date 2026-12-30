@@ -160,6 +160,12 @@ struct GlideHome: View {
                         }.accessibilityLabel("Settings")
                         .padding(.top,14).disabled(live.active || account.busy || reconnect != nil)
                     }
+                TrojanQuickSwitchMenu(
+                    model:model,
+                    canOpenSettings:!live.active && !account.busy && reconnect == nil,
+                    onOpenSettings:{ settings = true }
+                )
+                .padding(.top,8)
                 Spacer(minLength:compact ? 12 : 30)
                 let d = min(orbSize,geo.size.width*0.46,geo.size.height*(compact ? 0.15 : 0.25))
                 SkydiveBloom(size:d,listening:live.streaming,
@@ -308,6 +314,9 @@ struct GlideHome: View {
                 login = Task {
                     copied = false
                     do {
+                        if TrojanStore.shared.shouldUseProxy {
+                            try await model.connectLocalTunnel()
+                        }
                         if usingCode { try await account.login() }
                         else { try await account.browserLogin() }
                     }
@@ -325,6 +334,13 @@ struct GlideHome: View {
             Text("When you tap Start or run the Start Skydive shortcut, your screen and microphone, including visible notifications, will stream to OpenAI. Sharing continues when you return here until you tap Pause or Stop.")
         }
         .onChange(of:SkydiveLaunch.shared.pending,initial:true) { _,_ in handleShortcut() }
+        .task(id:live.active) {
+            guard live.active else { return }
+            while !Task.isCancelled {
+                await TrojanStore.shared.refreshLiveStatus(model.localConnection)
+                try? await Task.sleep(for:.seconds(4))
+            }
+        }
         .onChange(of:phase) { _, phase in
             if phase == .background { reconnect?.cancel(); live.background(true) }
             if phase == .active { account.restoreIfNeeded(); live.background(false) }
@@ -341,6 +357,7 @@ private struct SkydiveSettings: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("skydive.shareConsent.v2") private var consent = false
     @AppStorage("tunnel.external") private var externalVPN = false
+    @Bindable private var trojan = TrojanStore.shared
     @AppStorage("launch.disabled") private var launchDisabled = false
     @AppStorage("launch.alarmRoutine") private var alarmRoutine = false
     @AppStorage("prompt.chinese") private var chinesePrompt = Locale.preferredLanguages.first?.hasPrefix("zh") == true
@@ -401,9 +418,19 @@ private struct SkydiveSettings: View {
                     }
                 }
                 Section {
+                    NavigationLink {
+                        TrojanSettingsView(model:model)
+                    } label: {
+                        LabeledContent {
+                            Text(verbatim:trojan.enabled ? trojan.summaryLabel : String(localized:"Off"))
+                        } label: {
+                            Label("Built-in Trojan proxy",systemImage:"globe")
+                        }
+                    }
                     Toggle("Use external VPN loopback",isOn:$externalVPN)
                         .onChange(of:externalVPN) { _, enabled in
                             if enabled {
+                                trojan.enabled = false
                                 model.localConnection.disconnect()
                                 Task {
                                     if !model.closing && (model.hasSession || model.connecting || model.discoveryActive) {
@@ -413,7 +440,11 @@ private struct SkydiveSettings: View {
                             }
                         }
                 } footer: {
-                    Text("Skips Skydive’s built-in VPN so your proxy app (such as Surge with 10.7.0.1 reflection) stays active.")
+                    if trojan.shouldUseProxy {
+                        Text("Built-in Trojan proxy routes ChatGPT traffic and 10.7.0.1 phone control together through Skydive’s single VPN, with automatic failover across your nodes.")
+                    } else {
+                        Text("Use Built-in Trojan proxy to connect directly without another proxy app, or enable external VPN loopback only if your external proxy supports 10.7.0.1 packet reflection.")
+                    }
                 }
                 Section {
                     Toggle("Open apps directly",isOn:Binding(get:{ !launchDisabled },set:{ launchDisabled = !$0 }))

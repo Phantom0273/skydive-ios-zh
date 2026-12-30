@@ -30,7 +30,7 @@ enum GlideReconnectError: Error {
         if UserDefaults.standard.bool(forKey:"tunnel.external") {
             guard externalTunnelReady else { throw GlideReconnectError.tunnel }
         } else {
-            do { try await localConnection.connect(displayName:"Skydive") }
+            do { try await connectLocalTunnel() }
             catch { try Task.checkCancellation(); throw GlideReconnectError.tunnel }
         }
         try Task.checkCancellation()

@@ -53,6 +53,7 @@ struct Frame {
     var fail = false
     var stops = 0
     func stop() async { stops += 1; discoveryActive = false; hasSession = false; latestFrame = nil }
+    func connectLocalTunnel() async throws { try await localConnection.connect(displayName:"Skydive") }
     func prepare() async { initialized = true }
     func startDiscovery() { discoveryActive = true }
     func connect(to device:DeviceSummary) {

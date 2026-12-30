@@ -317,6 +317,14 @@ final class ProbeModel {
         return VPNRouteCheck.status(for: route) == .tunnel
     }
 
+    func connectLocalTunnel() async throws {
+        try await localConnection.connect(
+            configuration: TrojanStore.shared.activeTunnelConfiguration,
+            displayName: "Skydive"
+        )
+        await TrojanStore.shared.refreshLiveStatus(localConnection)
+    }
+
     func prepare() async {
         guard !initialized else { return }
         routeMode = .localVPN

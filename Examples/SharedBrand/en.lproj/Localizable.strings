@@ -470,3 +470,43 @@
 /* App Intents */
 "Start Skydive" = "Start Skydive";
 "Open Skydive and start sharing your screen and microphone with OpenAI using your sharing preferences." = "Open Skydive and start sharing your screen and microphone with OpenAI using your sharing preferences.";
+
+/* Built-in Trojan Proxy & Multi-Node Failover */
+"Built-in Trojan proxy" = "Built-in Trojan proxy";
+"Off" = "Off";
+"Not configured" = "Not configured";
+"%@ (%lld nodes)" = "%@ (%lld nodes)";
+"Auto-switch when unstable" = "Auto-switch when unstable";
+"Auto-switched" = "Auto-switched";
+"Unavailable" = "Unavailable";
+"Default" = "Default";
+"Edit" = "Edit";
+"Delete" = "Delete";
+"Save" = "Save";
+"Import from clipboard" = "Import from clipboard";
+"Add node manually" = "Add node manually";
+"Test all nodes" = "Test all nodes";
+"Test & pick fastest node" = "Test & pick fastest node";
+"Trojan proxy settings" = "Trojan proxy settings";
+"Switched to %@." = "Switched to %@.";
+"Selected %@." = "Selected %@.";
+"No reachable Trojan node responded." = "No reachable Trojan node responded.";
+"Nodes · Tap to select" = "Nodes · Tap to select";
+"Currently auto-switched to %@. Tap any node to switch manually." = "Currently auto-switched to %@. Tap any node to switch manually.";
+"Tap a node to make it the default and switch immediately. Swipe left to edit or delete." = "Tap a node to make it the default and switch immediately. Swipe left to edit or delete.";
+"Clipboard is empty. Copy your Surge trojan lines or trojan:// link first." = "Clipboard is empty. Copy your Surge trojan lines or trojan:// link first.";
+"No valid pure-TLS Trojan node found in the clipboard." = "No valid pure-TLS Trojan node found in the clipboard.";
+"Imported %lld Trojan node(s)." = "Imported %lld Trojan node(s).";
+"Name (optional, e.g. US 01)" = "Name (optional, e.g. US 01)";
+"Server IP or domain" = "Server IP or domain";
+"Port" = "Port";
+"Password" = "Password";
+"SNI (optional)" = "SNI (optional)";
+"Skip certificate verification" = "Skip certificate verification";
+"Add Trojan node" = "Add Trojan node";
+"Edit Trojan node" = "Edit Trojan node";
+"Routes ChatGPT sign-in, signaling and voice through Skydive’s own VPN while keeping 10.7.0.1 phone control active. Starts on your default node and automatically switches to backup nodes if it times out or stalls." = "Routes ChatGPT sign-in, signaling and voice through Skydive’s own VPN while keeping 10.7.0.1 phone control active. Starts on your default node and automatically switches to backup nodes if it times out or stalls.";
+"Supports pasting one or multiple Surge trojan lines (for example all 3 US nodes at once) or trojan:// links." = "Supports pasting one or multiple Surge trojan lines (for example all 3 US nodes at once) or trojan:// links.";
+"Built-in Trojan proxy routes ChatGPT traffic and 10.7.0.1 phone control together through Skydive’s single VPN, with automatic failover across your nodes." = "Built-in Trojan proxy routes ChatGPT traffic and 10.7.0.1 phone control together through Skydive’s single VPN, with automatic failover across your nodes.";
+"Use Built-in Trojan proxy to connect directly without another proxy app, or enable external VPN loopback only if your external proxy supports 10.7.0.1 packet reflection." = "Use Built-in Trojan proxy to connect directly without another proxy app, or enable external VPN loopback only if your external proxy supports 10.7.0.1 packet reflection.";
+"Tap Allow to connect Skydive’s VPN for both phone control and your configured Trojan proxy nodes." = "Tap Allow to connect Skydive’s VPN for both phone control and your configured Trojan proxy nodes.";

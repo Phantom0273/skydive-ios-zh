@@ -4,11 +4,16 @@ import Foundation
 public struct TunnelConfiguration: Equatable, Sendable {
     public let interfaceAddress: String
     public let deviceAddress: String
+    public let trojanPool: TrojanPoolConfiguration?
 
     public static let standard = try! TunnelConfiguration(
         interfaceAddress: "10.7.1.1", deviceAddress: "10.7.0.1")
 
-    public init(interfaceAddress: String, deviceAddress: String) throws {
+    public init(
+        interfaceAddress: String,
+        deviceAddress: String,
+        trojanPool: TrojanPoolConfiguration? = nil
+    ) throws {
         guard let local = Self.octets(interfaceAddress),
               let peer = Self.octets(deviceAddress),
               Self.isPrivate(local), Self.isPrivate(peer), local != peer else {
@@ -16,24 +21,54 @@ public struct TunnelConfiguration: Equatable, Sendable {
         }
         self.interfaceAddress = interfaceAddress
         self.deviceAddress = deviceAddress
+        if let trojanPool, trojanPool.primaryNode != nil {
+            self.trojanPool = trojanPool
+        } else {
+            self.trojanPool = nil
+        }
     }
 
-    var providerValues: [String: String] {
-        ["cellUseTunnelVersion": "1", "interfaceAddress": interfaceAddress,
-         "deviceAddress": deviceAddress]
+    public func withTrojanPool(_ pool: TrojanPoolConfiguration?) throws -> TunnelConfiguration {
+        try TunnelConfiguration(
+            interfaceAddress: interfaceAddress,
+            deviceAddress: deviceAddress,
+            trojanPool: pool
+        )
     }
 
-    init(providerValues: [String: Any]?) throws {
+    public var providerValues: [String: String] {
+        var values = [
+            "cellUseTunnelVersion": "1",
+            "interfaceAddress": interfaceAddress,
+            "deviceAddress": deviceAddress
+        ]
+        if let trojanPool, trojanPool.primaryNode != nil,
+           let encoded = try? JSONEncoder().encode(trojanPool),
+           let json = String(data: encoded, encoding: .utf8) {
+            values["trojanPool"] = json
+        }
+        return values
+    }
+
+    public init(providerValues: [String: Any]?) throws {
         guard let values = providerValues,
               values["cellUseTunnelVersion"] as? String == "1",
               let local = values["interfaceAddress"] as? String,
               let peer = values["deviceAddress"] as? String else {
             throw TunnelError.invalidConfiguration
         }
-        try self.init(interfaceAddress: local, deviceAddress: peer)
+        var decodedPool: TrojanPoolConfiguration?
+        if let json = values["trojanPool"] as? String, !json.isEmpty {
+            guard let data = json.data(using: .utf8),
+                  let pool = try? JSONDecoder().decode(TrojanPoolConfiguration.self, from: data) else {
+                throw TunnelError.invalidConfiguration
+            }
+            decodedPool = pool
+        }
+        try self.init(interfaceAddress: local, deviceAddress: peer, trojanPool: decodedPool)
     }
 
-    static func octets(_ address: String) -> [UInt8]? {
+    public static func octets(_ address: String) -> [UInt8]? {
         let parts = address.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 4 else { return nil }
         let bytes = parts.compactMap { UInt8($0) }

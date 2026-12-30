@@ -147,6 +147,8 @@ struct PhoneSetup: View {
                 item("network","Local network","Tap Allow so Skydive can find this iPhone.")
                 if externalVPN {
                     item("shield","External VPN loopback","Skydive will reuse your active VPN app’s 10.7.0.1 loopback without starting its own VPN.")
+                } else if TrojanStore.shared.shouldUseProxy {
+                    item("globe","Built-in Trojan proxy","Tap Allow to connect Skydive’s VPN for both phone control and your configured Trojan proxy nodes.")
                 } else {
                     item("shield","VPN configuration","Tap Allow to connect Skydive to this phone. This can replace another active VPN. Your regular internet traffic stays outside Skydive.")
                 }
@@ -235,7 +237,7 @@ struct PhoneSetup: View {
                     return
                 }
             } else {
-                do { try await model.localConnection.connect(displayName:"Skydive") }
+                do { try await model.connectLocalTunnel() }
                 catch {
                     if !Task.isCancelled { fail(String(localized:"Allow Skydive to add a VPN configuration. If another VPN is active, pause it first.")) }
                     return

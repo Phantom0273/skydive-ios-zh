@@ -50,11 +50,35 @@ public final class CellUseTunnelController {
         }
         let state = manager.connection.status
         if state == .connected || state == .connecting || state == .reasserting {
-            guard existingConfiguration == configuration else { throw TunnelError.configurationInUse }
-            try await waitUntilConnected(manager)
-            return
+            if existingConfiguration == configuration {
+                try await waitUntilConnected(manager)
+                return
+            }
+            if state == .connected,
+               let oldConfig = existingConfiguration,
+               Self.canHotUpdate(from: oldConfig, to: configuration) {
+                if let pool = configuration.trojanPool {
+                    _ = await sendCommand(
+                        TrojanTunnelCommand(action: .updatePool, pool: pool),
+                        using: manager
+                    )
+                }
+                if let tunnel = manager.protocolConfiguration as? NETunnelProviderProtocol {
+                    tunnel.providerConfiguration = configuration.providerValues
+                    manager.protocolConfiguration = tunnel
+                    try? await manager.saveToPreferences()
+                }
+                return
+            }
+            manager.connection.stopVPNTunnel()
+            let stopDeadline = ContinuousClock.now.advanced(by: .seconds(15))
+            while manager.connection.status != .disconnected && manager.connection.status != .invalid {
+                try checkCancellation()
+                guard ContinuousClock.now < stopDeadline else { throw TunnelError.connectionTimedOut }
+                try await Task.sleep(for: .milliseconds(150))
+            }
         }
-        guard state != .disconnecting else { throw TunnelError.operationInProgress }
+        guard manager.connection.status != .disconnecting else { throw TunnelError.operationInProgress }
 
         let tunnel = NETunnelProviderProtocol()
         tunnel.providerBundleIdentifier = providerBundleIdentifier
@@ -83,6 +107,65 @@ public final class CellUseTunnelController {
     public func disconnect() {
         cancelled = true
         manager?.connection.stopVPNTunnel()
+    }
+
+    public func queryStatus() async -> TrojanTunnelStatus? {
+        await sendCommand(TrojanTunnelCommand(action: .status))
+    }
+
+    @discardableResult
+    public func sendCommand(_ command: TrojanTunnelCommand) async -> TrojanTunnelStatus? {
+        let target: NETunnelProviderManager?
+        if let manager {
+            target = manager
+        } else {
+            let saved = try? await NETunnelProviderManager.loadAllFromPreferences()
+            let found = saved?.first {
+                ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier
+                    == providerBundleIdentifier
+            }
+            self.manager = found
+            target = found
+        }
+        guard let target else { return nil }
+        return await sendCommand(command, using: target)
+    }
+
+    private func sendCommand(
+        _ command: TrojanTunnelCommand,
+        using manager: NETunnelProviderManager
+    ) async -> TrojanTunnelStatus? {
+        guard manager.connection.status == .connected,
+              let session = manager.connection as? NETunnelProviderSession,
+              let payload = try? JSONEncoder().encode(command) else {
+            return nil
+        }
+        return await withCheckedContinuation { continuation in
+            do {
+                try session.sendProviderMessage(payload) { response in
+                    guard let response,
+                          let status = try? JSONDecoder().decode(TrojanTunnelStatus.self, from: response) else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: status)
+                }
+            } catch {
+                continuation.resume(returning: nil)
+            }
+        }
+    }
+
+    private static func canHotUpdate(from old: TunnelConfiguration, to new: TunnelConfiguration) -> Bool {
+        guard old.interfaceAddress == new.interfaceAddress,
+              old.deviceAddress == new.deviceAddress,
+              let oldPool = old.trojanPool, oldPool.primaryNode != nil,
+              let newPool = new.trojanPool, newPool.primaryNode != nil else {
+            return false
+        }
+        let oldHosts = Set(oldPool.orderedNodes.map { $0.host.lowercased() })
+        let newHosts = Set(newPool.orderedNodes.map { $0.host.lowercased() })
+        return newHosts.isSubset(of: oldHosts)
     }
 
     private func checkCancellation() throws {
