@@ -1,7 +1,6 @@
 import CellUseTunnel
 import Darwin
 import Foundation
-import HevSocks5Tunnel
 @preconcurrency import NetworkExtension
 
 final class PacketTunnelProvider: CellUsePacketTunnelProvider, @unchecked Sendable {

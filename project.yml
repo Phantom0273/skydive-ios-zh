@@ -64,12 +64,20 @@ targets:
     dependencies:
       - package: CellUse
         product: CellUseTunnel
-      - framework: .build/HevSocks5Tunnel.xcframework
-        embed: false
     settings:
       base:
         INFOPLIST_FILE: Templates/EmbeddedTunnel/Info.plist
         CODE_SIGN_ENTITLEMENTS: Templates/EmbeddedTunnel/Tunnel.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Examples/GlideTunnel/GlideTunnelBridge.h
+        "LIBRARY_SEARCH_PATHS[sdk=iphoneos*]":
+          - $(inherited)
+          - $(SRCROOT)/.build/HevSocks5Tunnel.xcframework/ios-arm64
+        "LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]":
+          - $(inherited)
+          - $(SRCROOT)/.build/HevSocks5Tunnel.xcframework/ios-arm64_x86_64-simulator
+        OTHER_LDFLAGS:
+          - $(inherited)
+          - -lhev-socks5-tunnel
         PRODUCT_BUNDLE_IDENTIFIER: $(PROBE_BUNDLE_ID).tunnel
         DEVELOPMENT_TEAM: $(PROBE_TEAM)
         CODE_SIGN_STYLE: Automatic
