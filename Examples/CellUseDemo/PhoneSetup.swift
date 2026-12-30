@@ -229,7 +229,12 @@ struct PhoneSetup: View {
         work = Task {
             if model.hasSession || model.agentRun != nil || model.initialized { await model.stop() }
             guard !Task.isCancelled else { return }
-            if !externalVPN {
+            if externalVPN {
+                guard model.externalTunnelReady else {
+                    fail(String(localized:"External VPN loopback (10.7.0.1) wasn’t detected. Make sure Surge is running with the loopback module enabled."))
+                    return
+                }
+            } else {
                 do { try await model.localConnection.connect(displayName:"Skydive") }
                 catch {
                     if !Task.isCancelled { fail(String(localized:"Allow Skydive to add a VPN configuration. If another VPN is active, pause it first.")) }

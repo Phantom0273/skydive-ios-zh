@@ -310,6 +310,13 @@ final class ProbeModel {
         })
     }
 
+    var externalTunnelReady: Bool {
+        guard let route = try? ConnectionRoute(mode: .localVPN, peer: TunnelConfiguration.standard.deviceAddress) else {
+            return false
+        }
+        return VPNRouteCheck.status(for: route) == .tunnel
+    }
+
     func prepare() async {
         guard !initialized else { return }
         routeMode = .localVPN

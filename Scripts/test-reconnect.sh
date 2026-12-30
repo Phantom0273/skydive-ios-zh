@@ -47,6 +47,7 @@ struct Frame {
     var initialized = false, backgrounded = false, canStart = true, discoveryActive = false
     var phoneReady:Bool { hasSession && latestFrame?.metadata.orientation == .portrait }
     let localConnection = Tunnel()
+    var externalTunnelReady = true
     var devices = [DeviceSummary(id:.init(rawValue:"one"))]
     var opened:String?
     var fail = false
@@ -106,6 +107,10 @@ struct Frame {
         let external = ProbeModel()
         try await external.restorePhone()
         precondition(external.localConnection.calls == 0 && external.readyToStream && external.opened == "one")
+        let missingRoute = ProbeModel()
+        missingRoute.externalTunnelReady = false
+        do { try await missingRoute.restorePhone(); fatalError() } catch GlideReconnectError.tunnel {}
+        precondition(missingRoute.localConnection.calls == 0 && missingRoute.opened == nil)
         print("Reconnect, cancellation and repeated screenshot sessions passed")
     }
 }

@@ -121,7 +121,10 @@ struct GlideHome: View {
                 guard !Task.isCancelled else { return }
                 switch error as? GlideReconnectError {
                 case .pairing, .choose: setup = true
-                case .tunnel: problem = String(localized:"Skydive couldn’t start its local VPN. Check for another active VPN and try again.")
+                case .tunnel:
+                    problem = UserDefaults.standard.bool(forKey:"tunnel.external")
+                        ? String(localized:"External VPN loopback (10.7.0.1) wasn’t detected. Make sure Surge is running with the loopback module enabled.")
+                        : String(localized:"Skydive couldn’t start its local VPN. Check for another active VPN and try again.")
                 case .network: problem = String(localized:"Check Wi-Fi and Skydive’s Local Network permission, then try again.")
                 case .portrait: problem = String(localized:"Hold your iPhone upright and tap Start again.")
                 case .busy: problem = String(localized:"Phone control is busy. Try again in a moment.")
@@ -352,7 +355,11 @@ private struct SkydiveSettings: View {
             try Task.checkCancellation()
             screenCheck = String(localized:"Screen capture is working.")
         } catch {
-            screenCheck = String(localized:"Couldn’t connect. Check Phone control and try again.")
+            if externalVPN, error as? GlideReconnectError == .tunnel {
+                screenCheck = String(localized:"External VPN loopback (10.7.0.1) wasn’t detected. Make sure Surge is running with the loopback module enabled.")
+            } else {
+                screenCheck = String(localized:"Couldn’t connect. Check Phone control and try again.")
+            }
         }
         if !model.closing && (model.hasSession || model.connecting) { await model.stop() }
     }
@@ -395,7 +402,14 @@ private struct SkydiveSettings: View {
                 Section {
                     Toggle("Use external VPN loopback",isOn:$externalVPN)
                         .onChange(of:externalVPN) { _, enabled in
-                            if enabled { model.localConnection.disconnect() }
+                            if enabled {
+                                model.localConnection.disconnect()
+                                Task {
+                                    if !model.closing && (model.hasSession || model.connecting || model.discoveryActive) {
+                                        await model.stop()
+                                    }
+                                }
+                            }
                         }
                 } footer: {
                     Text("Skips Skydive’s built-in VPN so your proxy app (such as Surge with 10.7.0.1 reflection) stays active.")
@@ -423,7 +437,11 @@ private struct SkydiveSettings: View {
                         Label(screenCheck,systemImage:"iphone").font(.subheadline)
                     }
                 } footer: {
-                    Text("Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts.")
+                    if externalVPN {
+                        Text("Tests screen capture on this iPhone using your external VPN loopback. No ChatGPT session starts.")
+                    } else {
+                        Text("Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts.")
+                    }
                 }
                 if account.signedIn {
                     if consent {

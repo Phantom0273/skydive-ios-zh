@@ -78,6 +78,8 @@
 "Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms." = "时钟、Spotify 和地图无需搜索即可直接打开。可选闹钟例程需要创建一个名为 Skydive Alarms 的受信任快捷指令。";
 "Test phone control" = "测试手机控制";
 "Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts." = "通过本地 VPN 测试此 iPhone 的屏幕捕获功能，不会启动 ChatGPT 会话。";
+"Tests screen capture on this iPhone using your external VPN loopback. No ChatGPT session starts." = "通过外部 VPN 回环测试此 iPhone 的屏幕捕获功能，不会启动 ChatGPT 会话。";
+"External VPN loopback (10.7.0.1) wasn’t detected. Make sure Surge is running with the loopback module enabled." = "未检测到外部 VPN 的 10.7.0.1 回环路由。请确认 Surge 已开启并启用了回环模块。";
 "Ask before sharing next time" = "下次共享前先询问";
 "Start session shares your screen and microphone with OpenAI until you pause or stop." = "开始会话后将持续向 OpenAI 共享屏幕和麦克风，直到你暂停或停止。";
 "Sign out" = "退出登录";

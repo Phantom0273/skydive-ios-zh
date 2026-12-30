@@ -78,6 +78,8 @@
 "Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms." = "Clock, Spotify and Maps can open without Search. The optional alarm routine requires a trusted shortcut named Skydive Alarms.";
 "Test phone control" = "Test phone control";
 "Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts." = "Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts.";
+"Tests screen capture on this iPhone using your external VPN loopback. No ChatGPT session starts." = "Tests screen capture on this iPhone using your external VPN loopback. No ChatGPT session starts.";
+"External VPN loopback (10.7.0.1) wasn’t detected. Make sure Surge is running with the loopback module enabled." = "External VPN loopback (10.7.0.1) wasn’t detected. Make sure Surge is running with the loopback module enabled.";
 "Ask before sharing next time" = "Ask before sharing next time";
 "Start session shares your screen and microphone with OpenAI until you pause or stop." = "Start session shares your screen and microphone with OpenAI until you pause or stop.";
 "Sign out" = "Sign out";
