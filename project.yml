@@ -16,9 +16,6 @@ packages:
   WebRTC:
     url: https://github.com/stasel/WebRTC.git
     exactVersion: 159.0.0
-  Tun2SocksKit:
-    url: https://github.com/EbrahimTahernejad/Tun2SocksKit.git
-    exactVersion: 5.20.0
   CellUse:
     path: .
   CellUseNative:
@@ -67,8 +64,8 @@ targets:
     dependencies:
       - package: CellUse
         product: CellUseTunnel
-      - package: Tun2SocksKit
-        product: Tun2SocksKit
+      - framework: .build/HevSocks5Tunnel.xcframework
+        embed: false
     settings:
       base:
         INFOPLIST_FILE: Templates/EmbeddedTunnel/Info.plist

@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Fetch an immutable dependency. Never reset or overwrite an existing checkout."""
+import io
 import json
 import hashlib
+import shutil
 import subprocess
 import sys
+import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,10 +43,53 @@ def prepare_probe_patch(destination, dependency):
         raise RuntimeError("Probe patch result hashes differ.")
 
 
+def prepare_xcframework(destination, spec, fetcher=None):
+    marker = destination / ".sha256"
+    if (destination / "Info.plist").is_file() and marker.is_file():
+        if marker.read_text(encoding="utf-8").strip() == spec["sha256"]:
+            return
+    if destination.exists():
+        shutil.rmtree(destination)
+    if fetcher is None:
+        with urllib.request.urlopen(spec["url"], timeout=60) as resp:
+            archive_bytes = resp.read()
+    else:
+        archive_bytes = fetcher(spec["url"])
+    actual = hashlib.sha256(archive_bytes).hexdigest()
+    if actual != spec["sha256"]:
+        raise RuntimeError(f"XCFramework checksum differs: expected {spec['sha256']}, got {actual}")
+    staging = destination.parent / (destination.name + ".staging")
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True, exist_ok=True)
+    try:
+        staging_resolved = staging.resolve()
+        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as zf:
+            for member in zf.infolist():
+                target = (staging / member.filename).resolve()
+                if staging_resolved not in target.parents and target != staging_resolved:
+                    raise RuntimeError(f"Unsafe path in archive: {member.filename}")
+            zf.extractall(staging)
+        extracted = staging / destination.name
+        if not (extracted / "Info.plist").is_file():
+            raise RuntimeError(f"Archive did not contain {destination.name}/Info.plist")
+        (extracted / ".sha256").write_text(spec["sha256"] + "\n", encoding="utf-8")
+        extracted.rename(destination)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
+
+
 def main():
-    dependency = json.loads((ROOT / "dependencies.json").read_text())["deviceHub"]
+    dependencies = json.loads((ROOT / "dependencies.json").read_text())
+    dependency = dependencies["deviceHub"]
     destination = ROOT / ".build" / "devicehub"
     destination.parent.mkdir(exist_ok=True)
+    if "hevSocks5Tunnel" in dependencies:
+        prepare_xcframework(
+            ROOT / ".build" / "HevSocks5Tunnel.xcframework",
+            dependencies["hevSocks5Tunnel"],
+        )
     if not destination.exists():
         run("git", "clone", "--no-checkout", "--filter=blob:none", dependency["repository"], str(destination))
         run("git", "checkout", "--detach", dependency["revision"], cwd=destination)

@@ -62,6 +62,28 @@ class ProbePatchTests(unittest.TestCase):
             bootstrap.prepare_probe_patch(self.repo, dependency)
         self.assertEqual((self.repo / "source.swift").read_bytes(), self.original)
 
+    def test_xcframework_extract_and_checksum_enforcement(self):
+        import io
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("HevSocks5Tunnel.xcframework/Info.plist", "<plist/>")
+        archive = buf.getvalue()
+        digest = hashlib.sha256(archive).hexdigest()
+        dest = self.root / ".build" / "HevSocks5Tunnel.xcframework"
+        calls = []
+        def fetch(_url):
+            calls.append(1)
+            return archive
+        bootstrap.prepare_xcframework(dest, {"url": "https://example.invalid/hev.zip", "sha256": digest}, fetcher=fetch)
+        bootstrap.prepare_xcframework(dest, {"url": "https://example.invalid/hev.zip", "sha256": digest}, fetcher=fetch)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue((dest / "Info.plist").is_file())
+        bad_dest = self.root / ".build" / "Bad.xcframework"
+        with self.assertRaises(RuntimeError):
+            bootstrap.prepare_xcframework(bad_dest, {"url": "https://example.invalid/hev.zip", "sha256": "0" * 64}, fetcher=fetch)
+        self.assertFalse(bad_dest.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

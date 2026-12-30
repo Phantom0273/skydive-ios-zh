@@ -1,15 +1,8 @@
 import CellUseTunnel
 import Darwin
 import Foundation
+import HevSocks5Tunnel
 @preconcurrency import NetworkExtension
-import Tun2SocksKit
-
-@_silgen_name("hev_socks5_tunnel_main_from_str")
-private func hevSocks5TunnelMainFromStr(
-    _ configStr: UnsafePointer<CChar>,
-    _ configLen: UInt32,
-    _ tunFd: Int32
-) -> Int32
 
 final class PacketTunnelProvider: CellUsePacketTunnelProvider, @unchecked Sendable {
     private let proxyQueue = DispatchQueue(label: "dev.celluse.glide-tunnel-proxy")
@@ -282,9 +275,9 @@ final class PacketTunnelProvider: CellUsePacketTunnelProvider, @unchecked Sendab
         let exitGroup = self.hevExitGroup
         exitGroup.enter()
         DispatchQueue.global(qos: .userInitiated).async {
-            let utf8Count = UInt32(yaml.utf8.count)
-            yaml.withCString { cStr in
-                _ = hevSocks5TunnelMainFromStr(cStr, utf8Count, hevFD)
+            let yamlBytes = Array(yaml.utf8)
+            yamlBytes.withUnsafeBufferPointer { buf in
+                _ = hev_socks5_tunnel_main_from_str(buf.baseAddress, UInt32(buf.count), hevFD)
             }
             Darwin.close(hevFD)
             exitGroup.leave()
@@ -347,7 +340,7 @@ final class PacketTunnelProvider: CellUsePacketTunnelProvider, @unchecked Sendab
         let wasHevRunning = hevRunning
         hevRunning = false
         if wasHevRunning {
-            Socks5Tunnel.quit()
+            hev_socks5_tunnel_quit()
         }
 
         hostSocketFD = -1
