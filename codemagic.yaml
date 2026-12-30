@@ -12,6 +12,8 @@ workflows:
           source: true
       cancel_previous_builds: true
     environment:
+      groups:
+        - github_release
       xcode: latest
     scripts:
       - name: Verify Xcode 27 and install build tools
@@ -34,5 +36,9 @@ workflows:
           set -euo pipefail
           export PATH="$HOME/.cargo/bin:$PATH"
           bash Scripts/build-macos.sh
+      - name: Publish unsigned IPA to GitHub Releases
+        script: |
+          set -euo pipefail
+          python3 Scripts/publish-github-release.py
     artifacts:
       - .build/cell-use-demo-unsigned.ipa
